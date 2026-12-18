@@ -23,6 +23,7 @@ import {
   validateName,
   validateUsername,
 } from '../../utils/validation';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function SignupScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -330,6 +331,21 @@ export default function SignupScreen({ navigation }) {
               <Text className="text-base font-black text-[#121417]">Sign Up</Text>
             )}
           </TouchableOpacity>
+
+          {/* Divider */}
+          <View className="my-6 flex-row items-center">
+            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+            <Text className="mx-4 text-xs font-semibold uppercase tracking-wider text-[#9AA0A6]">
+              or
+            </Text>
+            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+          </View>
+
+          {/* Google Sign-In Button */}
+          <GoogleSignInButton
+            text="Sign up with Google"
+            onError={(msg) => setErrorMessage(msg)}
+          />
 
           <TouchableOpacity onPress={() => navigation.navigate('Login')} className="mt-6 mb-8">
             <Text className="text-center text-sm font-medium text-[#9AA0A6]">

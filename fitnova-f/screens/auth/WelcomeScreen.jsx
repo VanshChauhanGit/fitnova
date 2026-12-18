@@ -1,25 +1,29 @@
-import { View, Text, TouchableOpacity, ImageBackground } from 'react-native';
+import React from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  StyleSheet,
+  Dimensions,
+} from 'react-native';
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function WelcomeScreen({ navigation }) {
   return (
-    <ImageBackground
-      source={{
-        uri: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1200&auto=format&fit=crop',
-      }}
-      resizeMode="cover"
-      className="flex-1">
-      {/* Dark Luxury Overlay */}
-      <View className="flex-1 justify-end bg-[#121417]/90 px-6 pb-16 pt-20">
-        {/* <View className="mb-5 h-20 w-20 overflow-hidden rounded-2xl border border-[#2D333B] bg-[#1F2328] p-2.5 shadow-2xl">
-          <Image
-            source={require('../../assets/logo-icon.png')}
-            className="h-full w-full rounded-xl"
-            resizeMode="contain"
-          />
-        </View> */}
+    <View style={styles.container}>
+      {/* Background Image explicitly sized to screen dimensions */}
+      <Image
+        source={{
+          uri: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1200&auto=format&fit=crop',
+        }}
+        resizeMode="cover"
+        style={styles.backgroundImage}
+      />
 
-        
-
+      {/* Dark Luxury Overlay with all content anchored at the bottom */}
+      <View style={styles.overlay}>
         <Text className="text-5xl font-black tracking-tight text-[#E8EAED]">
           Fit<Text className="text-[#2D9CDB]">Nova</Text>
         </Text>
@@ -38,7 +42,7 @@ export default function WelcomeScreen({ navigation }) {
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => navigation.navigate('Login')}
-          className="mt-10 rounded-2xl bg-[#2D9CDB] py-4 shadow-lg shadow-[#2D9CDB]/30 border border-[#2D9CDB]/40">
+          className="mt-8 rounded-2xl bg-[#2D9CDB] py-4 shadow-lg shadow-[#2D9CDB]/30 border border-[#2D9CDB]/40">
           <Text className="text-center text-lg font-black tracking-wide text-[#121417]">
             Login
           </Text>
@@ -54,6 +58,32 @@ export default function WelcomeScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
       </View>
-    </ImageBackground>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#121417',
+  },
+  backgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(18, 20, 23, 0.65)',
+    paddingHorizontal: 24,
+    paddingBottom: 48,
+    paddingTop: 48,
+  },
+});

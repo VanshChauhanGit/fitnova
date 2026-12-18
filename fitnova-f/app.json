@@ -2,6 +2,7 @@
   "expo": {
     "name": "FitNova",
     "slug": "fitnova",
+    "scheme": "fitnova",
     "version": "1.0.0",
     "web": {
       "favicon": "./assets/favicon.png"
@@ -20,7 +21,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#121417"
         }
-      ]
+      ],
+      "expo-web-browser",
+      "@react-native-google-signin/google-signin"
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -36,6 +39,7 @@
       }
     },
     "android": {
+      "package": "com.vansh1411r.fitnova",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#121417"

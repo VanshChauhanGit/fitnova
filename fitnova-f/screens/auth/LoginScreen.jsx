@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import useAuthStore from '../../store/authStore';
 import { validateEmail } from '../../utils/validation';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function LoginScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -190,6 +191,21 @@ export default function LoginScreen({ navigation }) {
               <Text className="text-base font-black text-[#121417]">Login</Text>
             )}
           </TouchableOpacity>
+
+          {/* Divider */}
+          <View className="my-6 flex-row items-center">
+            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+            <Text className="mx-4 text-xs font-semibold uppercase tracking-wider text-[#9AA0A6]">
+              or
+            </Text>
+            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+          </View>
+
+          {/* Google Sign-In Button */}
+          <GoogleSignInButton
+            text="Continue with Google"
+            onError={(msg) => setErrorMessage(msg)}
+          />
 
           <TouchableOpacity onPress={() => navigation.navigate('Signup')} className="mt-8 mb-4">
             <Text className="text-center text-sm font-medium text-[#9AA0A6]">

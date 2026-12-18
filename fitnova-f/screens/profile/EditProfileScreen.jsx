@@ -31,17 +31,68 @@ export default function EditProfileScreen({ navigation }) {
   const [activityLevel, setActivityLevel] = useState(user?.activityLevel || 'Intermediate');
   const [profileImage, setProfileImage] = useState(user?.profileImage);
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 1,
-      allowsEditing: true,
-      aspect: [1, 1],
-    });
+  const [isPickingImage, setIsPickingImage] = useState(false);
 
-    if (!result.canceled) {
-      setProfileImage(result.assets[0].uri);
-    }
+  const openImagePicker = () => {
+    if (isPickingImage) return;
+
+    Alert.alert(
+      'Update Profile Photo',
+      'Select a photo source',
+      [
+        {
+          text: 'Take Photo',
+          onPress: async () => {
+            setIsPickingImage(true);
+            try {
+              const perm = await ImagePicker.requestCameraPermissionsAsync();
+              if (!perm.granted) {
+                Alert.alert('Permission Denied', 'Camera permission is required to take a photo.');
+                return;
+              }
+              const result = await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images'],
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.7,
+              });
+
+              if (!result.canceled && result.assets?.[0]?.uri) {
+                setProfileImage(result.assets[0].uri);
+              }
+            } catch (err) {
+              console.warn('Camera error:', err);
+            } finally {
+              setIsPickingImage(false);
+            }
+          },
+        },
+        {
+          text: 'Choose from Library',
+          onPress: async () => {
+            setIsPickingImage(true);
+            try {
+              const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.7,
+              });
+
+              if (!result.canceled && result.assets?.[0]?.uri) {
+                setProfileImage(result.assets[0].uri);
+              }
+            } catch (err) {
+              console.warn('ImagePicker error:', err);
+            } finally {
+              setIsPickingImage(false);
+            }
+          },
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      { cancelable: true }
+    );
   };
 
   const toggleGoal = (goal) => {
@@ -95,7 +146,11 @@ export default function EditProfileScreen({ navigation }) {
       </View>
 
       {/* PROFILE IMAGE PICKER */}
-      <TouchableOpacity activeOpacity={0.8} onPress={pickImage} className="mt-8 items-center">
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={openImagePicker}
+        disabled={isPickingImage}
+        className="mt-8 items-center">
         <View className="relative">
           <Image
             source={{
@@ -108,11 +163,15 @@ export default function EditProfileScreen({ navigation }) {
             className="h-28 w-28 rounded-full border-4 border-[#2D9CDB]"
           />
           <View className="absolute bottom-0 right-0 rounded-full bg-[#2D9CDB] p-2 border-2 border-[#121417]">
-            <Ionicons name="camera" size={16} color="#121417" />
+            {isPickingImage ? (
+              <ActivityIndicator size="small" color="#121417" />
+            ) : (
+              <Ionicons name="camera" size={16} color="#121417" />
+            )}
           </View>
         </View>
         <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-[#2D9CDB]">
-          Change Photo
+          {isPickingImage ? 'Loading...' : 'Change Photo'}
         </Text>
       </TouchableOpacity>
 
@@ -194,15 +253,13 @@ export default function EditProfileScreen({ navigation }) {
                 key={goal}
                 activeOpacity={0.8}
                 onPress={() => toggleGoal(goal)}
-                className={`mb-3 w-[48%] rounded-2xl border p-4 ${
-                  selected
-                    ? 'border-[#2D9CDB] bg-[#2D9CDB]'
-                    : 'border-[#2D333B] bg-[#1F2328] shadow-sm'
-                }`}>
-                <Text
-                  className={`text-center text-xs font-black ${
-                    selected ? 'text-[#121417]' : 'text-[#9AA0A6]'
+                className={`mb-3 w-[48%] rounded-2xl border p-4 ${selected
+                  ? 'border-[#2D9CDB] bg-[#2D9CDB]'
+                  : 'border-[#2D333B] bg-[#1F2328] shadow-sm'
                   }`}>
+                <Text
+                  className={`text-center text-xs font-black ${selected ? 'text-[#121417]' : 'text-[#9AA0A6]'
+                    }`}>
                   {goal}
                 </Text>
               </TouchableOpacity>

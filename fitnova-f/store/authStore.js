@@ -99,6 +99,52 @@ const useAuthStore = create((set) => ({
     }
   },
 
+  // GOOGLE LOGIN
+  googleLogin: async (authPayload) => {
+    try {
+      set({ loading: true });
+
+      const res = await API.post('/auth/google', authPayload);
+
+      const token = res.data.token;
+      await AsyncStorage.setItem('token', token);
+
+      try {
+        const meRes = await API.get('/auth/me', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        set({
+          user: meRes.data,
+          token,
+          loading: false,
+          isAuthLoading: false,
+        });
+      } catch (_meErr) {
+        const { token: tkn, ...user } = res.data;
+        set({
+          user,
+          token: tkn,
+          loading: false,
+          isAuthLoading: false,
+        });
+      }
+
+      return {
+        success: true,
+      };
+    } catch (error) {
+      set({ loading: false });
+
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || error.message || 'Google Sign-In failed.',
+      };
+    }
+  },
+
   // LOAD USER
   loadUser: async () => {
     try {
