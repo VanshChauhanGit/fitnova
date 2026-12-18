@@ -19,6 +19,7 @@ import ProgressScreen from '../screens/progress/ProgressScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import ActiveSessionFloatingBar from '../components/ActiveSessionFloatingBar';
 import useAuthStore from '../store/authStore';
+import { useAppTheme } from '../store/themeStore';
 
 const Tab = createBottomTabNavigator();
 const PILL_WIDTH = 76;
@@ -28,6 +29,7 @@ const BAR_HEIGHT = 62;
 // EXACT INSTAGRAM-STYLE FLOATING GLASS TAB BAR WITH DRAGGABLE ACTIVE PILL
 function InstagramFloatingGlassTabBar({ state, descriptors, navigation, insets }) {
   const user = useAuthStore((s) => s.user);
+  const { isDark, colors } = useAppTheme();
   const bottomMargin = insets.bottom > 0 ? insets.bottom + 6 : 16;
   const floatingSessionBarOffset = bottomMargin + BAR_HEIGHT + 10;
 
@@ -189,22 +191,53 @@ function InstagramFloatingGlassTabBar({ state, descriptors, navigation, insets }
       <View
         style={[styles.outerContainer, { bottom: bottomMargin }]}
         pointerEvents="box-none">
-        <View style={styles.shadowWrapper}>
-          <View style={styles.pillBarContainer}>
+        <View
+          style={[
+            styles.shadowWrapper,
+            { shadowOpacity: isDark ? 0.5 : 0.14 },
+          ]}>
+          <View
+            style={[
+              styles.pillBarContainer,
+              {
+                backgroundColor: 'transparent',
+                borderColor: isDark
+                  ? 'rgba(255, 255, 255, 0.2)'
+                  : 'rgba(255, 255, 255, 0.75)',
+              },
+            ]}>
             {/* FROSTED GLASS BACKDROP BLUR */}
             <BlurView
-              intensity={Platform.OS === 'ios' ? 75 : 95}
-              tint="dark"
+              intensity={Platform.OS === 'ios' ? 55 : 85}
+              tint={isDark ? 'dark' : 'light'}
               style={StyleSheet.absoluteFill}
             />
 
-            {/* TRANSLUCENT OBSIDIAN TINT OVERLAY */}
-            <View style={styles.glassTintOverlay} />
+            {/* SUBTLE TRANSLUCENT GLASS TINT */}
+            <View
+              pointerEvents="none"
+              style={[
+                styles.glassTintOverlay,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(18, 20, 23, 0.28)'
+                    : 'rgba(255, 255, 255, 0.28)',
+                },
+              ]}
+            />
 
             {/* SLIDING / DRAGGABLE ACTIVE PILL INDICATOR */}
             <Animated.View
               style={[
                 styles.slidingActivePill,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(255, 255, 255, 0.14)'
+                    : 'rgba(255, 255, 255, 0.55)',
+                  borderColor: isDark
+                    ? 'rgba(255, 255, 255, 0.24)'
+                    : 'rgba(255, 255, 255, 0.9)',
+                },
                 isDragging && styles.slidingActivePillDragging,
                 {
                   transform: [
@@ -273,7 +306,7 @@ function InstagramFloatingGlassTabBar({ state, descriptors, navigation, insets }
                       <Ionicons
                         name={iconName}
                         size={24}
-                        color={isFocused ? '#FFFFFF' : '#9AA0A6'}
+                        color={isFocused ? colors.text : colors.textMuted}
                       />
                     )}
                   </TouchableOpacity>

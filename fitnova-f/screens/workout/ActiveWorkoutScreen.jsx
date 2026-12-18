@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 
-import { View, Text, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 
 import useWorkoutStore from '../../store/workoutStore';
+import { useAppTheme } from '../../store/themeStore';
 
 export default function ActiveWorkoutScreen({ route, navigation }) {
   const { exercise } = route.params;
+  const { colors } = useAppTheme();
 
   const addSet = useWorkoutStore((state) => state.addSet);
   const saveWorkout = useWorkoutStore((state) => state.saveWorkout);
@@ -89,43 +91,67 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
   };
 
   return (
-    <ScrollView className="flex-1 bg-[#121417] px-6 pt-16">
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ backgroundColor: colors.bg }}>
+      <ScrollView
+        className="flex-1 px-6 pt-16"
+        style={{ backgroundColor: colors.bg }}
+        keyboardShouldPersistTaps="handled">
       {/* Header */}
       <View className="flex-row items-center justify-between">
         <TouchableOpacity
           onPress={() => navigation.goBack()}
-          className="rounded-2xl border border-[#2D333B] bg-[#1F2328] px-3.5 py-2.5 shadow-sm">
-          <Text className="text-sm font-bold text-[#E8EAED]">← Back</Text>
+          className="rounded-2xl border px-3.5 py-2.5 shadow-sm"
+          style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+          <Text className="text-sm font-bold" style={{ color: colors.text }}>← Back</Text>
         </TouchableOpacity>
 
         <View className="rounded-full bg-[#2D9CDB]/15 px-3 py-1 border border-[#2D9CDB]/25">
-          <Text className="text-xs font-bold text-[#2D9CDB]">ACTIVE SESSION</Text>
+          <Text className="text-xs font-bold" style={{ color: colors.primary }}>ACTIVE SESSION</Text>
         </View>
       </View>
 
-      <Text className="mt-6 text-3xl font-black capitalize text-[#E8EAED]">{exercise.name}</Text>
-      <Text className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#9AA0A6]">
+      <Text className="mt-6 text-3xl font-black capitalize" style={{ color: colors.text }}>
+        {exercise.name}
+      </Text>
+      <Text className="mt-1 text-xs font-semibold uppercase tracking-wider" style={{ color: colors.textMuted }}>
         {exercise.bodyPart} • {exercise.target}
       </Text>
 
       {/* TIMERS ROW */}
       <View className="mt-6 flex-row justify-between">
         {/* WORKOUT TIMER */}
-        <View className="w-[48%] items-center rounded-3xl border border-[#2D333B] bg-[#1F2328] p-5 shadow-sm">
-          <Text className="text-xs font-semibold text-[#9AA0A6] uppercase tracking-wider">Workout Time</Text>
-          <Text className="mt-2 text-3xl font-black text-[#2D9CDB]">{formatTime(seconds)}</Text>
+        <View
+          className="w-[48%] items-center rounded-3xl border p-5 shadow-sm"
+          style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+          <Text className="text-xs font-semibold uppercase tracking-wider" style={{ color: colors.textMuted }}>
+            Workout Time
+          </Text>
+          <Text className="mt-2 text-3xl font-black" style={{ color: colors.primary }}>
+            {formatTime(seconds)}
+          </Text>
         </View>
 
         {/* REST TIMER */}
-        <View className="w-[48%] items-center rounded-3xl border border-[#2D333B] bg-[#1F2328] p-5 shadow-sm">
-          <Text className="text-xs font-semibold text-[#9AA0A6] uppercase tracking-wider">Rest Timer</Text>
-          <Text className="mt-2 text-3xl font-black text-[#F2C94C]">{formatTime(restSeconds)}</Text>
+        <View
+          className="w-[48%] items-center rounded-3xl border p-5 shadow-sm"
+          style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+          <Text className="text-xs font-semibold uppercase tracking-wider" style={{ color: colors.textMuted }}>
+            Rest Timer
+          </Text>
+          <Text className="mt-2 text-3xl font-black" style={{ color: colors.gold }}>
+            {formatTime(restSeconds)}
+          </Text>
         </View>
       </View>
 
       {/* INPUTS */}
-      <View className="mt-8 rounded-3xl border border-[#2D333B] bg-[#1F2328] p-6 space-y-4 shadow-sm">
-        <Text className="text-sm font-black text-[#E8EAED]">Log New Set</Text>
+      <View
+        className="mt-8 rounded-3xl border p-6 space-y-4 shadow-sm"
+        style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+        <Text className="text-sm font-black" style={{ color: colors.text }}>Log New Set</Text>
 
         <View className="flex-row justify-between mt-3">
           <TextInput
@@ -133,8 +159,13 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
             value={reps}
             onChangeText={setReps}
             placeholder="Reps (e.g. 10)"
-            placeholderTextColor="#9AA0A6"
-            className="w-[48%] rounded-2xl border border-[#2D333B] bg-[#16191E] p-4 text-[#E8EAED] font-bold"
+            placeholderTextColor={colors.textMuted}
+            className="w-[48%] rounded-2xl border p-4 font-bold"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.borderStrong,
+              color: colors.text,
+            }}
           />
 
           <TextInput
@@ -142,8 +173,13 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
             value={weight}
             onChangeText={setWeight}
             placeholder="Weight (kg)"
-            placeholderTextColor="#9AA0A6"
-            className="w-[48%] rounded-2xl border border-[#2D333B] bg-[#16191E] p-4 text-[#E8EAED] font-bold"
+            placeholderTextColor={colors.textMuted}
+            className="w-[48%] rounded-2xl border p-4 font-bold"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.borderStrong,
+              color: colors.text,
+            }}
           />
         </View>
 
@@ -151,9 +187,14 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
           value={notes}
           onChangeText={setNotes}
           placeholder="Set notes (optional)..."
-          placeholderTextColor="#9AA0A6"
+          placeholderTextColor={colors.textMuted}
           multiline
-          className="mt-3 h-20 rounded-2xl border border-[#2D333B] bg-[#16191E] p-4 text-[#E8EAED] text-sm"
+          className="mt-3 h-20 rounded-2xl border p-4 text-sm"
+          style={{
+            backgroundColor: colors.surfaceAlt,
+            borderColor: colors.borderStrong,
+            color: colors.text,
+          }}
         />
       </View>
 
@@ -169,11 +210,16 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
         activeOpacity={0.85}
         onPress={() => setRestPause(!restPause)}
         className={`mt-3 rounded-2xl border p-4 ${
-          restPause
-            ? 'border-[#F2C94C] bg-[#F2C94C]'
-            : 'border-[#2D333B] bg-[#1F2328] shadow-sm'
-        }`}>
-        <Text className={`text-center text-sm font-bold ${restPause ? 'text-[#121417]' : 'text-[#9AA0A6]'}`}>
+          restPause ? 'border-[#F2C94C] bg-[#F2C94C]' : 'shadow-sm'
+        }`}
+        style={
+          !restPause
+            ? { backgroundColor: colors.surface, borderColor: colors.borderStrong }
+            : undefined
+        }>
+        <Text
+          className={`text-center text-sm font-bold ${restPause ? 'text-[#121417]' : ''}`}
+          style={!restPause ? { color: colors.textMuted } : undefined}>
           {restPause ? '✓ Rest Pause Enabled' : 'Enable Rest Pause Set'}
         </Text>
       </TouchableOpacity>
@@ -181,9 +227,13 @@ export default function ActiveWorkoutScreen({ route, navigation }) {
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={handleFinish}
-        className="mb-20 mt-4 rounded-2xl border border-[#2D333B] bg-[#16191E] py-4 shadow-sm">
-        <Text className="text-center text-base font-black text-[#2D9CDB]">Finish Workout</Text>
+        className="mb-20 mt-4 rounded-2xl border py-4 shadow-sm"
+        style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }}>
+        <Text className="text-center text-base font-black" style={{ color: colors.primary }}>
+          Finish Workout
+        </Text>
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

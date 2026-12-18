@@ -17,11 +17,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import useAuthStore from '../../store/authStore';
+import { useAppTheme } from '../../store/themeStore';
 import { validateEmail } from '../../utils/validation';
 import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function LoginScreen({ navigation }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const login = useAuthStore((state) => state.login);
   const loading = useAuthStore((state) => state.loading);
 
@@ -59,7 +61,7 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#121417' }}
+      style={{ flex: 1, backgroundColor: colors.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -75,7 +77,9 @@ export default function LoginScreen({ navigation }) {
           }}>
           {/* Top Brand Logo */}
           <View className="mb-6 items-center">
-            <View className="h-16 w-24 items-center justify-center rounded-xl border border-[#2D333B] overflow-hidden">
+            <View
+              className="h-16 w-24 items-center justify-center rounded-xl border overflow-hidden"
+              style={{ borderColor: colors.borderStrong }}>
               <Image
                 source={require('../../assets/logo-icon.png')}
                 className="h-full w-full"
@@ -84,8 +88,12 @@ export default function LoginScreen({ navigation }) {
             </View>
           </View>
 
-          <Text className="text-3xl font-bold text-[#E8EAED] text-center">Welcome Back</Text>
-          <Text className="mb-8 text-center text-sm font-medium text-[#9AA0A6]">
+          <Text className="text-3xl font-bold text-center" style={{ color: colors.text }}>
+            Welcome Back
+          </Text>
+          <Text
+            className="mb-8 text-center text-sm font-medium"
+            style={{ color: colors.textMuted }}>
             Log in to continue your fitness streak
           </Text>
 
@@ -94,17 +102,20 @@ export default function LoginScreen({ navigation }) {
             {/* Email Input */}
             <Pressable
               onPress={() => emailInputRef.current?.focus()}
-              className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${isEmailFocused ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-                }`}>
+              className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+              style={{
+                backgroundColor: colors.surfaceAlt,
+                borderColor: isEmailFocused ? colors.primary : colors.borderStrong,
+              }}>
               <Ionicons
                 name="mail-outline"
                 size={20}
-                color={isEmailFocused ? '#2D9CDB' : '#9AA0A6'}
+                color={isEmailFocused ? colors.primary : colors.textMuted}
               />
               <TextInput
                 ref={emailInputRef}
                 placeholder="Email address"
-                placeholderTextColor="#9AA0A6"
+                placeholderTextColor={colors.textMuted}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
@@ -114,8 +125,9 @@ export default function LoginScreen({ navigation }) {
                   setEmail(text);
                   if (errorMessage) setErrorMessage('');
                 }}
-                className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+                className="flex-1 h-full ml-3 text-md"
                 style={{
+                  color: colors.text,
                   paddingTop: 0,
                   paddingBottom: 0,
                   marginTop: 0,
@@ -128,17 +140,20 @@ export default function LoginScreen({ navigation }) {
             {/* Password Input */}
             <Pressable
               onPress={() => passwordInputRef.current?.focus()}
-              className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${isPasswordFocused ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-                }`}>
+              className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+              style={{
+                backgroundColor: colors.surfaceAlt,
+                borderColor: isPasswordFocused ? colors.primary : colors.borderStrong,
+              }}>
               <Ionicons
                 name="lock-closed-outline"
                 size={20}
-                color={isPasswordFocused ? '#2D9CDB' : '#9AA0A6'}
+                color={isPasswordFocused ? colors.primary : colors.textMuted}
               />
               <TextInput
                 ref={passwordInputRef}
                 placeholder="Password"
-                placeholderTextColor="#9AA0A6"
+                placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
                 value={password}
                 onFocus={() => setIsPasswordFocused(true)}
@@ -147,8 +162,9 @@ export default function LoginScreen({ navigation }) {
                   setPassword(text);
                   if (errorMessage) setErrorMessage('');
                 }}
-                className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+                className="flex-1 h-full ml-3 text-md"
                 style={{
+                  color: colors.text,
                   paddingTop: 0,
                   paddingBottom: 0,
                   marginTop: 0,
@@ -163,7 +179,7 @@ export default function LoginScreen({ navigation }) {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color={isPasswordFocused ? '#2D9CDB' : '#9AA0A6'}
+                  color={isPasswordFocused ? colors.primary : colors.textMuted}
                 />
               </TouchableOpacity>
             </Pressable>
@@ -194,11 +210,13 @@ export default function LoginScreen({ navigation }) {
 
           {/* Divider */}
           <View className="my-6 flex-row items-center">
-            <View className="flex-1 h-[1px] bg-[#2D333B]" />
-            <Text className="mx-4 text-xs font-semibold uppercase tracking-wider text-[#9AA0A6]">
+            <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.borderStrong }} />
+            <Text
+              className="mx-4 text-xs font-semibold uppercase tracking-wider"
+              style={{ color: colors.textMuted }}>
               or
             </Text>
-            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+            <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.borderStrong }} />
           </View>
 
           {/* Google Sign-In Button */}
@@ -208,8 +226,13 @@ export default function LoginScreen({ navigation }) {
           />
 
           <TouchableOpacity onPress={() => navigation.navigate('Signup')} className="mt-8 mb-4">
-            <Text className="text-center text-sm font-medium text-[#9AA0A6]">
-              Don{"'"}t have an account? <Text className="font-bold text-[#2D9CDB]">Sign Up</Text>
+            <Text
+              className="text-center text-sm font-medium"
+              style={{ color: colors.textMuted }}>
+              Don{"'"}t have an account?{' '}
+              <Text className="font-bold" style={{ color: colors.primary }}>
+                Sign Up
+              </Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>

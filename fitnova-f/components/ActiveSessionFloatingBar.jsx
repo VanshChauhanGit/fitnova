@@ -2,8 +2,10 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import useWorkoutStore from '../store/workoutStore';
+import { useAppTheme } from '../store/themeStore';
 
 export default function ActiveSessionFloatingBar({ navigation, bottomOffset = 72 }) {
+  const { colors } = useAppTheme();
   const isSessionActive = useWorkoutStore((state) => state.isSessionActive);
   const activeSession = useWorkoutStore((state) => state.activeSession);
   const dismissRestAlarm = useWorkoutStore((state) => state.dismissRestAlarm);
@@ -38,10 +40,16 @@ export default function ActiveSessionFloatingBar({ navigation, bottomOffset = 72
         className={`flex-row items-center justify-between rounded-2xl p-3.5 shadow-xl border ${
           restAlarmActive
             ? 'bg-rose-950/95 border-rose-500/80 shadow-rose-900/50'
-            : restActive
-            ? 'bg-[#1F2328] border-[#F2C94C]/60 shadow-lg'
-            : 'bg-[#1F2328] border-[#2D9CDB]/40 shadow-lg'
-        }`}>
+            : 'shadow-lg'
+        }`}
+        style={
+          !restAlarmActive
+            ? {
+                backgroundColor: colors.surfaceAlt,
+                borderColor: restActive ? colors.gold : colors.primaryBorder,
+              }
+            : undefined
+        }>
         <View className="flex-row items-center flex-1 mr-2">
           <View className={`rounded-xl p-2 mr-3 ${restAlarmActive ? 'bg-rose-600' : restActive ? 'bg-[#F2C94C]' : 'bg-[#2D9CDB]'}`}>
             <Ionicons name={restAlarmActive ? 'alarm' : 'timer'} size={20} color={restActive && !restAlarmActive ? '#121417' : '#FFFFFF'} />
@@ -54,7 +62,10 @@ export default function ActiveSessionFloatingBar({ navigation, bottomOffset = 72
                 {restAlarmActive ? '🚨 Rest Time Over!' : restActive ? `Resting: ${formatTime(restSeconds)}` : 'Workout In Progress'}
               </Text>
             </View>
-            <Text className="text-sm font-black text-[#E8EAED]" numberOfLines={1}>
+            <Text
+              className="text-sm font-black"
+              style={{ color: restAlarmActive ? '#FFFFFF' : colors.text }}
+              numberOfLines={1}>
               {title}
             </Text>
           </View>
@@ -73,7 +84,7 @@ export default function ActiveSessionFloatingBar({ navigation, bottomOffset = 72
             </TouchableOpacity>
           ) : (
             <View className="rounded-xl bg-[#2D9CDB]/20 px-2.5 py-1 border border-[#2D9CDB]/30">
-              <Text className="text-xs font-mono font-bold text-[#E8EAED]">
+              <Text className="text-xs font-mono font-bold" style={{ color: colors.text }}>
                 {formatTime(elapsed)}
               </Text>
             </View>

@@ -8,10 +8,12 @@ import {
   TextInput,
   Platform,
   ScrollView,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useEffect, useState, useMemo, useCallback, memo } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import exerciseAPI from '../../api/exerciseApi';
+import { useAppTheme } from '../../store/themeStore';
 
 const bodyParts = [
   'all',
@@ -27,49 +29,54 @@ const bodyParts = [
 ];
 
 // Memoized Exercise Item to prevent unnecessary re-renders on scroll
-const ExerciseCard = memo(({ item, onPress }) => (
+const ExerciseCard = memo(({ item, onPress, colors }) => (
   <TouchableOpacity
     activeOpacity={0.8}
     onPress={() => onPress(item)}
-    className="mb-4 flex-row items-center rounded-3xl border border-[#2D333B] bg-[#1F2328] p-3.5 shadow-sm">
+    className="mb-4 flex-row items-center rounded-3xl border p-3.5 shadow-sm"
+    style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
     {/* GIF THUMBNAIL */}
     <Image
       source={{ uri: item.gifUrl }}
-      className="h-24 w-24 rounded-2xl bg-[#16191E]"
+      className="h-24 w-24 rounded-2xl"
+      style={{ backgroundColor: colors.surfaceAlt }}
       resizeMode="cover"
     />
 
     {/* DETAILS */}
     <View className="ml-4 flex-1 justify-center">
-      <Text className="text-base font-bold capitalize text-[#E8EAED]" numberOfLines={1}>
+      <Text className="text-base font-bold capitalize" style={{ color: colors.text }} numberOfLines={1}>
         {item.name}
       </Text>
 
       {/* BODY PART & TARGET PILLS */}
       <View className="mt-2 flex-row flex-wrap">
         <View className="mr-2 rounded-lg bg-[#2D9CDB]/15 px-2.5 py-0.5 border border-[#2D9CDB]/30">
-          <Text className="text-[10px] font-bold capitalize text-[#2D9CDB]">
+          <Text className="text-[10px] font-bold capitalize" style={{ color: colors.primary }}>
             {item.bodyPart}
           </Text>
         </View>
 
-        <View className="rounded-lg bg-[#16191E] px-2.5 py-0.5 border border-[#2D333B]">
-          <Text className="text-[10px] font-bold capitalize text-[#E8EAED]">
+        <View
+          className="rounded-lg px-2.5 py-0.5 border"
+          style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }}>
+          <Text className="text-[10px] font-bold capitalize" style={{ color: colors.text }}>
             {item.target}
           </Text>
         </View>
       </View>
 
-      <Text className="mt-2 text-xs font-medium capitalize text-[#9AA0A6]">
+      <Text className="mt-2 text-xs font-medium capitalize" style={{ color: colors.textMuted }}>
         {item.difficulty || 'Intermediate'} • {item.category || 'Strength'}
       </Text>
     </View>
 
-    <Ionicons name="chevron-forward" size={20} color="#9AA0A6" className="mr-2" />
+    <Ionicons name="chevron-forward" size={20} color={colors.textMuted} className="mr-2" />
   </TouchableOpacity>
 ));
 
 export default function WorkoutScreen({ navigation }) {
+  const { colors } = useAppTheme();
   const [exercises, setExercises] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -114,26 +121,30 @@ export default function WorkoutScreen({ navigation }) {
   }, [exercises, search, selectedBodyPart]);
 
   const renderItem = useCallback(
-    ({ item }) => <ExerciseCard item={item} onPress={handleSelectExercise} />,
-    [handleSelectExercise]
+    ({ item }) => <ExerciseCard item={item} onPress={handleSelectExercise} colors={colors} />,
+    [handleSelectExercise, colors]
   );
 
   const keyExtractor = useCallback((item) => String(item.id || item._id || item.name), []);
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#121417]">
-        <ActivityIndicator size="large" color="#2D9CDB" />
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.bg }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-[#121417]">
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ backgroundColor: colors.bg }}>
       <FlatList
         data={filteredExercises}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 64, paddingBottom: 110 }}
         initialNumToRender={10}
         maxToRenderPerBatch={10}
@@ -144,29 +155,36 @@ export default function WorkoutScreen({ navigation }) {
             {/* TITLE & HEADER */}
             <View className="flex-row items-center justify-between">
               <View>
-                <Text className="text-3xl font-black text-[#E8EAED]">Exercise Library</Text>
-                <Text className="mt-1 text-xs font-semibold text-[#9AA0A6]">
+                <Text className="text-3xl font-black" style={{ color: colors.text }}>
+                  Exercise Library
+                </Text>
+                <Text className="mt-1 text-xs font-semibold" style={{ color: colors.textMuted }}>
                   {filteredExercises.length} exercises found
                 </Text>
               </View>
               <View className="rounded-2xl bg-[#F2C94C]/15 px-3.5 py-1.5 border border-[#F2C94C]/30">
-                <Text className="text-xs font-bold uppercase text-[#F2C94C]">PRO</Text>
+                <Text className="text-xs font-bold uppercase" style={{ color: colors.gold }}>
+                  PRO
+                </Text>
               </View>
             </View>
 
             {/* SEARCH BAR */}
-            <View className="mt-6 flex-row items-center rounded-2xl border border-[#2D333B] bg-[#1F2328] px-4 py-1 shadow-sm">
-              <Ionicons name="search-outline" size={20} color="#9AA0A6" />
+            <View
+              className="mt-6 flex-row items-center rounded-2xl border px-4 py-1 shadow-sm"
+              style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+              <Ionicons name="search-outline" size={20} color={colors.textMuted} />
               <TextInput
                 placeholder="Search exercise by name..."
-                placeholderTextColor="#9AA0A6"
+                placeholderTextColor={colors.textMuted}
                 value={search}
                 onChangeText={setSearch}
-                className="flex-1 py-3 text-md text-[#E8EAED] ml-3"
+                className="flex-1 py-3 text-md ml-3"
+                style={{ color: colors.text }}
               />
               {search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch('')}>
-                  <Ionicons name="close-circle" size={18} color="#9AA0A6" />
+                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
               )}
             </View>
@@ -175,6 +193,7 @@ export default function WorkoutScreen({ navigation }) {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
               className="mt-5 flex-row">
               {bodyParts.map((part) => {
                 const selected = selectedBodyPart === part;
@@ -184,14 +203,18 @@ export default function WorkoutScreen({ navigation }) {
                     activeOpacity={0.8}
                     onPress={() => setSelectedBodyPart(part)}
                     className={`mr-2.5 rounded-2xl px-5 py-2.5 border ${
-                      selected
-                        ? 'border-[#2D9CDB] bg-[#2D9CDB]'
-                        : 'border-[#2D333B] bg-[#1F2328] shadow-sm'
-                    }`}>
+                      selected ? 'border-[#2D9CDB] bg-[#2D9CDB]' : 'shadow-sm'
+                    }`}
+                    style={
+                      !selected
+                        ? { backgroundColor: colors.surface, borderColor: colors.borderStrong }
+                        : undefined
+                    }>
                     <Text
                       className={`text-xs font-bold capitalize ${
-                        selected ? 'text-[#121417] font-black' : 'text-[#E8EAED]'
-                      }`}>
+                        selected ? 'text-[#121417] font-black' : ''
+                      }`}
+                      style={!selected ? { color: colors.text } : undefined}>
                       {part}
                     </Text>
                   </TouchableOpacity>
@@ -202,12 +225,16 @@ export default function WorkoutScreen({ navigation }) {
         }
         ListEmptyComponent={
           <View className="mt-16 items-center">
-            <Ionicons name="search-outline" size={48} color="#9AA0A6" />
-            <Text className="mt-4 text-base font-semibold text-[#E8EAED]">No exercises found</Text>
-            <Text className="mt-1 text-xs text-[#9AA0A6]">Try searching for a different term</Text>
+            <Ionicons name="search-outline" size={48} color={colors.textMuted} />
+            <Text className="mt-4 text-base font-semibold" style={{ color: colors.text }}>
+              No exercises found
+            </Text>
+            <Text className="mt-1 text-xs" style={{ color: colors.textMuted }}>
+              Try searching for a different term
+            </Text>
           </View>
         }
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import useAuthStore from '../../store/authStore';
+import { useAppTheme } from '../../store/themeStore';
 import {
   validateEmail,
   validatePassword,
@@ -27,6 +28,7 @@ import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function SignupScreen({ navigation }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const register = useAuthStore((state) => state.register);
   const loading = useAuthStore((state) => state.loading);
 
@@ -89,7 +91,7 @@ export default function SignupScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#121417' }}
+      style={{ flex: 1, backgroundColor: colors.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -105,7 +107,9 @@ export default function SignupScreen({ navigation }) {
           }}>
           {/* Top Brand Logo */}
           <View className="mb-6 items-center">
-            <View className="h-16 w-24 items-center justify-center rounded-xl border border-[#2D333B] overflow-hidden">
+            <View
+              className="h-16 w-24 items-center justify-center rounded-xl border overflow-hidden"
+              style={{ borderColor: colors.borderStrong }}>
               <Image
                 source={require('../../assets/logo-icon.png')}
                 className="h-full w-full"
@@ -114,26 +118,32 @@ export default function SignupScreen({ navigation }) {
             </View>
           </View>
 
-          <Text className="text-3xl font-bold text-[#E8EAED] text-center">Create Account</Text>
-          <Text className="mb-8 text-center text-sm font-medium text-[#9AA0A6]">
+          <Text className="text-3xl font-bold text-center" style={{ color: colors.text }}>
+            Create Account
+          </Text>
+          <Text
+            className="mb-8 text-center text-sm font-medium"
+            style={{ color: colors.textMuted }}>
             Join FitNova and kickstart your transformation
           </Text>
 
           {/* Full Name */}
           <Pressable
             onPress={() => nameInputRef.current?.focus()}
-            className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${
-              focusedField === 'name' ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-            }`}>
+            className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: focusedField === 'name' ? colors.primary : colors.borderStrong,
+            }}>
             <Ionicons
               name="person-outline"
               size={20}
-              color={focusedField === 'name' ? '#2D9CDB' : '#9AA0A6'}
+              color={focusedField === 'name' ? colors.primary : colors.textMuted}
             />
             <TextInput
               ref={nameInputRef}
               placeholder="Full Name"
-              placeholderTextColor="#9AA0A6"
+              placeholderTextColor={colors.textMuted}
               value={name}
               onFocus={() => setFocusedField('name')}
               onBlur={() => setFocusedField(null)}
@@ -141,8 +151,9 @@ export default function SignupScreen({ navigation }) {
                 setName(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+              className="flex-1 h-full ml-3 text-md"
               style={{
+                color: colors.text,
                 paddingTop: 0,
                 paddingBottom: 0,
                 marginTop: 0,
@@ -155,18 +166,20 @@ export default function SignupScreen({ navigation }) {
           {/* Username */}
           <Pressable
             onPress={() => usernameInputRef.current?.focus()}
-            className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${
-              focusedField === 'username' ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-            }`}>
+            className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: focusedField === 'username' ? colors.primary : colors.borderStrong,
+            }}>
             <Ionicons
               name="at-outline"
               size={20}
-              color={focusedField === 'username' ? '#2D9CDB' : '#9AA0A6'}
+              color={focusedField === 'username' ? colors.primary : colors.textMuted}
             />
             <TextInput
               ref={usernameInputRef}
               placeholder="Username"
-              placeholderTextColor="#9AA0A6"
+              placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
               value={username}
               onFocus={() => setFocusedField('username')}
@@ -175,8 +188,9 @@ export default function SignupScreen({ navigation }) {
                 setUsername(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+              className="flex-1 h-full ml-3 text-md"
               style={{
+                color: colors.text,
                 paddingTop: 0,
                 paddingBottom: 0,
                 marginTop: 0,
@@ -189,18 +203,20 @@ export default function SignupScreen({ navigation }) {
           {/* Email */}
           <Pressable
             onPress={() => emailInputRef.current?.focus()}
-            className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${
-              focusedField === 'email' ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-            }`}>
+            className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: focusedField === 'email' ? colors.primary : colors.borderStrong,
+            }}>
             <Ionicons
               name="mail-outline"
               size={20}
-              color={focusedField === 'email' ? '#2D9CDB' : '#9AA0A6'}
+              color={focusedField === 'email' ? colors.primary : colors.textMuted}
             />
             <TextInput
               ref={emailInputRef}
               placeholder="Email address"
-              placeholderTextColor="#9AA0A6"
+              placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -210,8 +226,9 @@ export default function SignupScreen({ navigation }) {
                 setEmail(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+              className="flex-1 h-full ml-3 text-md"
               style={{
+                color: colors.text,
                 paddingTop: 0,
                 paddingBottom: 0,
                 marginTop: 0,
@@ -224,18 +241,20 @@ export default function SignupScreen({ navigation }) {
           {/* Password */}
           <Pressable
             onPress={() => passwordInputRef.current?.focus()}
-            className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${
-              focusedField === 'password' ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-            }`}>
+            className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor: focusedField === 'password' ? colors.primary : colors.borderStrong,
+            }}>
             <Ionicons
               name="lock-closed-outline"
               size={20}
-              color={focusedField === 'password' ? '#2D9CDB' : '#9AA0A6'}
+              color={focusedField === 'password' ? colors.primary : colors.textMuted}
             />
             <TextInput
               ref={passwordInputRef}
               placeholder="Password"
-              placeholderTextColor="#9AA0A6"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry={!showPassword}
               value={password}
               onFocus={() => setFocusedField('password')}
@@ -244,8 +263,9 @@ export default function SignupScreen({ navigation }) {
                 setPassword(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+              className="flex-1 h-full ml-3 text-md"
               style={{
+                color: colors.text,
                 paddingTop: 0,
                 paddingBottom: 0,
                 marginTop: 0,
@@ -260,7 +280,7 @@ export default function SignupScreen({ navigation }) {
               <Ionicons
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                 size={20}
-                color={focusedField === 'password' ? '#2D9CDB' : '#9AA0A6'}
+                color={focusedField === 'password' ? colors.primary : colors.textMuted}
               />
             </TouchableOpacity>
           </Pressable>
@@ -268,18 +288,21 @@ export default function SignupScreen({ navigation }) {
           {/* Confirm Password */}
           <Pressable
             onPress={() => confirmPasswordInputRef.current?.focus()}
-            className={`mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm bg-[#1F2328] ${
-              focusedField === 'confirmPassword' ? 'border-[#2D9CDB]' : 'border-[#2D333B]'
-            }`}>
+            className="mb-4 h-14 flex-row items-center rounded-2xl border px-4 shadow-sm"
+            style={{
+              backgroundColor: colors.surfaceAlt,
+              borderColor:
+                focusedField === 'confirmPassword' ? colors.primary : colors.borderStrong,
+            }}>
             <Ionicons
               name="shield-checkmark-outline"
               size={20}
-              color={focusedField === 'confirmPassword' ? '#2D9CDB' : '#9AA0A6'}
+              color={focusedField === 'confirmPassword' ? colors.primary : colors.textMuted}
             />
             <TextInput
               ref={confirmPasswordInputRef}
               placeholder="Confirm Password"
-              placeholderTextColor="#9AA0A6"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry={!showConfirmPassword}
               value={confirmPassword}
               onFocus={() => setFocusedField('confirmPassword')}
@@ -288,8 +311,9 @@ export default function SignupScreen({ navigation }) {
                 setConfirmPassword(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              className="flex-1 h-full ml-3 text-md text-[#E8EAED]"
+              className="flex-1 h-full ml-3 text-md"
               style={{
+                color: colors.text,
                 paddingTop: 0,
                 paddingBottom: 0,
                 marginTop: 0,
@@ -304,7 +328,7 @@ export default function SignupScreen({ navigation }) {
               <Ionicons
                 name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
                 size={20}
-                color={focusedField === 'confirmPassword' ? '#2D9CDB' : '#9AA0A6'}
+                color={focusedField === 'confirmPassword' ? colors.primary : colors.textMuted}
               />
             </TouchableOpacity>
           </Pressable>
@@ -334,11 +358,13 @@ export default function SignupScreen({ navigation }) {
 
           {/* Divider */}
           <View className="my-6 flex-row items-center">
-            <View className="flex-1 h-[1px] bg-[#2D333B]" />
-            <Text className="mx-4 text-xs font-semibold uppercase tracking-wider text-[#9AA0A6]">
+            <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.borderStrong }} />
+            <Text
+              className="mx-4 text-xs font-semibold uppercase tracking-wider"
+              style={{ color: colors.textMuted }}>
               or
             </Text>
-            <View className="flex-1 h-[1px] bg-[#2D333B]" />
+            <View className="flex-1 h-[1px]" style={{ backgroundColor: colors.borderStrong }} />
           </View>
 
           {/* Google Sign-In Button */}
@@ -348,8 +374,13 @@ export default function SignupScreen({ navigation }) {
           />
 
           <TouchableOpacity onPress={() => navigation.navigate('Login')} className="mt-6 mb-8">
-            <Text className="text-center text-sm font-medium text-[#9AA0A6]">
-              Already have an account? <Text className="font-bold text-[#2D9CDB]">Login</Text>
+            <Text
+              className="text-center text-sm font-medium"
+              style={{ color: colors.textMuted }}>
+              Already have an account?{' '}
+              <Text className="font-bold" style={{ color: colors.primary }}>
+                Login
+              </Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>

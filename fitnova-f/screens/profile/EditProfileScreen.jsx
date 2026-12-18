@@ -8,15 +8,19 @@ import {
   Alert,
   Image,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import useAuthStore from '../../store/authStore';
+import { useAppTheme } from '../../store/themeStore';
 
 const goalsData = ['Lose Weight', 'Build Muscle', 'Stay Fit', 'Gain Strength'];
 const levels = ['Beginner', 'Intermediate', 'Advanced'];
 
 export default function EditProfileScreen({ navigation }) {
+  const { colors } = useAppTheme();
   const user = useAuthStore((state) => state.user);
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const loading = useAuthStore((state) => state.loading);
@@ -133,15 +137,23 @@ export default function EditProfileScreen({ navigation }) {
   };
 
   return (
-    <ScrollView className="flex-1 bg-[#121417] px-6 pt-16">
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ backgroundColor: colors.bg }}>
+      <ScrollView
+        className="flex-1 px-6 pt-16"
+        style={{ backgroundColor: colors.bg }}
+        keyboardShouldPersistTaps="handled">
       {/* HEADER */}
       <View className="flex-row items-center justify-between">
         <TouchableOpacity
           onPress={() => navigation.goBack()}
-          className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-3 shadow-sm">
-          <Ionicons name="arrow-back" size={20} color="#E8EAED" />
+          className="rounded-2xl border p-3 shadow-sm"
+          style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+          <Ionicons name="arrow-back" size={20} color={colors.text} />
         </TouchableOpacity>
-        <Text className="text-2xl font-black text-[#E8EAED]">Edit Profile</Text>
+        <Text className="text-2xl font-black" style={{ color: colors.text }}>Edit Profile</Text>
         <View className="w-10" />
       </View>
 
@@ -162,7 +174,9 @@ export default function EditProfileScreen({ navigation }) {
             }}
             className="h-28 w-28 rounded-full border-4 border-[#2D9CDB]"
           />
-          <View className="absolute bottom-0 right-0 rounded-full bg-[#2D9CDB] p-2 border-2 border-[#121417]">
+          <View
+            className="absolute bottom-0 right-0 rounded-full bg-[#2D9CDB] p-2 border-2"
+            style={{ borderColor: colors.bg }}>
             {isPickingImage ? (
               <ActivityIndicator size="small" color="#121417" />
             ) : (
@@ -170,7 +184,7 @@ export default function EditProfileScreen({ navigation }) {
             )}
           </View>
         </View>
-        <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-[#2D9CDB]">
+        <Text className="mt-3 text-xs font-bold uppercase tracking-wider" style={{ color: colors.primary }}>
           {isPickingImage ? 'Loading...' : 'Change Photo'}
         </Text>
       </TouchableOpacity>
@@ -178,61 +192,86 @@ export default function EditProfileScreen({ navigation }) {
       {/* FORM INPUTS */}
       <View className="mt-8 space-y-4">
         <View className="mb-4">
-          <Text className="mb-2 text-xs font-semibold text-[#9AA0A6]">Full Name</Text>
+          <Text className="mb-2 text-xs font-semibold" style={{ color: colors.textMuted }}>Full Name</Text>
           <TextInput
             value={name}
             onChangeText={setName}
             placeholder="Name"
-            placeholderTextColor="#9AA0A6"
-            className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-[#E8EAED] shadow-sm font-bold"
+            placeholderTextColor={colors.textMuted}
+            className="rounded-2xl border p-4 shadow-sm font-bold"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              color: colors.text,
+            }}
           />
         </View>
 
         <View className="mb-4">
-          <Text className="mb-2 text-xs font-semibold text-[#9AA0A6]">Username</Text>
+          <Text className="mb-2 text-xs font-semibold" style={{ color: colors.textMuted }}>Username</Text>
           <TextInput
             value={username}
             onChangeText={setUsername}
             placeholder="Username"
-            placeholderTextColor="#9AA0A6"
-            className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-[#E8EAED] shadow-sm font-bold"
+            placeholderTextColor={colors.textMuted}
+            className="rounded-2xl border p-4 shadow-sm font-bold"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              color: colors.text,
+            }}
           />
         </View>
 
         <View className="mb-4 flex-row justify-between">
           <View className="w-[31%]">
-            <Text className="mb-2 text-xs font-semibold text-[#9AA0A6]">Age</Text>
+            <Text className="mb-2 text-xs font-semibold" style={{ color: colors.textMuted }}>Age</Text>
             <TextInput
               keyboardType="number-pad"
               value={age}
               onChangeText={setAge}
               placeholder="Age"
-              placeholderTextColor="#9AA0A6"
-              className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-[#E8EAED] text-center shadow-sm font-bold"
+              placeholderTextColor={colors.textMuted}
+              className="rounded-2xl border p-4 text-center shadow-sm font-bold"
+              style={{
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                color: colors.text,
+              }}
             />
           </View>
 
           <View className="w-[31%]">
-            <Text className="mb-2 text-xs font-semibold text-[#9AA0A6]">Height (cm)</Text>
+            <Text className="mb-2 text-xs font-semibold" style={{ color: colors.textMuted }}>Height (cm)</Text>
             <TextInput
               keyboardType="number-pad"
               value={height}
               onChangeText={setHeight}
               placeholder="cm"
-              placeholderTextColor="#9AA0A6"
-              className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-[#E8EAED] text-center shadow-sm font-bold"
+              placeholderTextColor={colors.textMuted}
+              className="rounded-2xl border p-4 text-center shadow-sm font-bold"
+              style={{
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                color: colors.text,
+              }}
             />
           </View>
 
           <View className="w-[31%]">
-            <Text className="mb-2 text-xs font-semibold text-[#9AA0A6]">Weight (kg)</Text>
+            <Text className="mb-2 text-xs font-semibold" style={{ color: colors.textMuted }}>Weight (kg)</Text>
             <TextInput
               keyboardType="number-pad"
               value={weight}
               onChangeText={setWeight}
               placeholder="kg"
-              placeholderTextColor="#9AA0A6"
-              className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-[#E8EAED] text-center shadow-sm font-bold"
+              placeholderTextColor={colors.textMuted}
+              className="rounded-2xl border p-4 text-center shadow-sm font-bold"
+              style={{
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                color: colors.text,
+              }}
             />
           </View>
         </View>
@@ -241,8 +280,8 @@ export default function EditProfileScreen({ navigation }) {
       {/* GOALS */}
       <View className="mt-4">
         <View className="mb-3 flex-row items-center justify-between">
-          <Text className="text-sm font-bold text-[#E8EAED]">Fitness Goals</Text>
-          <Text className="text-xs font-bold text-[#2D9CDB]">{goals.length}/2 selected</Text>
+          <Text className="text-sm font-bold" style={{ color: colors.text }}>Fitness Goals</Text>
+          <Text className="text-xs font-bold" style={{ color: colors.primary }}>{goals.length}/2 selected</Text>
         </View>
 
         <View className="flex-row flex-wrap justify-between">
@@ -253,13 +292,17 @@ export default function EditProfileScreen({ navigation }) {
                 key={goal}
                 activeOpacity={0.8}
                 onPress={() => toggleGoal(goal)}
-                className={`mb-3 w-[48%] rounded-2xl border p-4 ${selected
-                  ? 'border-[#2D9CDB] bg-[#2D9CDB]'
-                  : 'border-[#2D333B] bg-[#1F2328] shadow-sm'
-                  }`}>
+                className={`mb-3 w-[48%] rounded-2xl border p-4 ${
+                  selected ? 'border-[#2D9CDB] bg-[#2D9CDB]' : 'shadow-sm'
+                }`}
+                style={
+                  !selected
+                    ? { backgroundColor: colors.surface, borderColor: colors.borderStrong }
+                    : undefined
+                }>
                 <Text
-                  className={`text-center text-xs font-black ${selected ? 'text-[#121417]' : 'text-[#9AA0A6]'
-                    }`}>
+                  className={`text-center text-xs font-black ${selected ? 'text-[#121417]' : ''}`}
+                  style={!selected ? { color: colors.textMuted } : undefined}>
                   {goal}
                 </Text>
               </TouchableOpacity>
@@ -280,6 +323,7 @@ export default function EditProfileScreen({ navigation }) {
           <Text className="text-base font-black text-[#121417]">Save Changes</Text>
         )}
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,16 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   Alert,
   Switch,
   Modal,
+  Animated,
+  PanResponder,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import exerciseAPI from '../../api/exerciseApi';
 import useWorkoutPlanStore, { PRESET_SPLITS } from '../../store/workoutPlanStore';
+import RestDayCard from '../../components/workout/RestDayCard';
+import { useAppTheme } from '../../store/themeStore';
 
 const MUSCLE_GROUPS = [
   'Chest',
@@ -27,27 +37,91 @@ const MUSCLE_GROUPS = [
   'Cardio',
 ];
 
-const SPLIT_PRESETS_OPTIONS = [
-  { label: '4-Day Split', value: 4 },
-  { label: '6-Day Split', value: 6 },
-  { label: '7-Day Split', value: 7 },
+const SPLIT_OPTIONS = [
+  { label: '4 Days', value: 4 },
+  { label: '6 Days', value: 6 },
+  { label: '7 Days', value: 7 },
 ];
 
+const GOALS = ['Build Muscle', 'Gain Strength', 'Fat Loss'];
 const REPS_PRESETS = ['6-8', '8-10', '10-12', '12-15', '15-20'];
-const REST_PRESETS = [45, 60, 90, 120, 180];
+
+const EXERCISE_SUGGESTIONS = {
+  Chest: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Cable Chest Flyes', 'Dips'],
+  Back: ['Lat Pulldown', 'Barbell Bent Over Row', 'Seated Cable Row', 'Pull-Ups'],
+  Shoulders: ['Overhead Dumbbell Press', 'Lateral Raises', 'Face Pulls', 'Rear Delt Flyes'],
+  Biceps: ['Barbell Bicep Curl', 'Incline Dumbbell Curl', 'Hammer Curls', 'Preacher Curl'],
+  Triceps: ['Triceps Rope Pushdown', 'Skull Crushers', 'Overhead Cable Extension', 'Close-Grip Bench'],
+  Quads: ['Barbell Back Squat', 'Leg Press', 'Bulgarian Split Squat', 'Leg Extension'],
+  Hamstrings: ['Romanian Deadlift', 'Lying Leg Curl', 'Seated Leg Curl', 'Stiff-Leg Deadlift'],
+  Calves: ['Standing Calf Raise', 'Seated Calf Raise', 'Donkey Calf Raise'],
+  Glutes: ['Hip Thrust', 'Walking Lunges', 'Cable Kickback', 'Sumo Squat'],
+  Abs: ['Hanging Leg Raise', 'Cable Crunch', 'Ab Wheel Rollout', 'Plank'],
+  Forearms: ['Wrist Curl', 'Reverse Barbell Curl', 'Farmer Carry'],
+  Cardio: ['Incline Treadmill Walk', 'Rowing Machine', 'Assault Bike', 'Stairmaster'],
+};
+
+const MUSCLE_API_KEYWORDS = {
+  Chest: ['chest', 'pectorals'],
+  Back: ['back', 'lats', 'upper back', 'traps'],
+  Shoulders: ['shoulders', 'delts'],
+  Biceps: ['biceps', 'upper arms'],
+  Triceps: ['triceps', 'upper arms'],
+  Quads: ['quads', 'upper legs'],
+  Hamstrings: ['hamstrings', 'upper legs'],
+  Calves: ['calves', 'lower legs'],
+  Glutes: ['glutes', 'upper legs'],
+  Abs: ['abs', 'waist'],
+  Forearms: ['forearms', 'lower arms'],
+  Cardio: ['cardio', 'cardiovascular'],
+};
+
+function generateInitialDays(count) {
+  const list = [];
+  for (let i = 1; i <= count; i++) {
+    let isRest = false;
+    let title = `Day ${i} Workout`;
+    let muscles = ['Chest', 'Triceps'];
+
+    if (count === 6) {
+      if (i === 1) { title = 'Push A (Chest Focus)'; muscles = ['Chest', 'Shoulders', 'Triceps']; }
+      else if (i === 2) { title = 'Pull A (Back Focus)'; muscles = ['Back', 'Biceps']; }
+      else if (i === 3) { title = 'Legs A (Quads & Calves)'; muscles = ['Quads', 'Calves']; }
+      else if (i === 4) { title = 'Push B (Shoulder Focus)'; muscles = ['Shoulders', 'Chest', 'Triceps']; }
+      else if (i === 5) { title = 'Pull B (Lat Width & Biceps)'; muscles = ['Back', 'Biceps']; }
+      else if (i === 6) { title = 'Legs B (Hamstrings & Abs)'; muscles = ['Hamstrings', 'Abs']; }
+    } else if (count === 4) {
+      if (i === 1) { title = 'Upper Body A'; muscles = ['Chest', 'Back', 'Arms']; }
+      else if (i === 2) { title = 'Lower Body A'; muscles = ['Quads', 'Hamstrings']; }
+      else if (i === 3) { title = 'Upper Body B'; muscles = ['Shoulders', 'Back', 'Triceps']; }
+      else if (i === 4) { title = 'Lower Body B'; muscles = ['Hamstrings', 'Glutes', 'Abs']; }
+    } else if (count === 7) {
+      if (i === 7) { title = 'Rest & Recovery Day'; isRest = true; muscles = ['Rest']; }
+    }
+
+    list.push({
+      dayNumber: i,
+      title,
+      isRestDay: isRest,
+      targetMuscles: muscles,
+      exercises: [],
+    });
+  }
+  return list;
+}
 
 export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
+  const { colors } = useAppTheme();
   const editPlan = route?.params?.plan || null;
   const createPlanStore = useWorkoutPlanStore((state) => state.createPlan);
   const updatePlanStore = useWorkoutPlanStore((state) => state.updatePlan);
 
+  const [section, setSection] = useState('setup'); // 'setup' | 'days'
   const [name, setName] = useState(editPlan?.name || '');
   const [description, setDescription] = useState(editPlan?.description || '');
   const [goal, setGoal] = useState(editPlan?.goal || 'Build Muscle');
   const [isActive, setIsActive] = useState(editPlan?.isActive ?? true);
-  const [days, setDays] = useState(
-    editPlan?.days || generateInitialDays(6)
-  );
+  const [days, setDays] = useState(editPlan?.days || generateInitialDays(6));
 
   const [activeDayTab, setActiveDayTab] = useState(1);
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
@@ -60,50 +134,117 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
   const [exRest, setExRest] = useState('60');
   const [exNotes, setExNotes] = useState('');
 
-  function generateInitialDays(count) {
-    const list = [];
-    for (let i = 1; i <= count; i++) {
-      let isRest = false;
-      let title = `Day ${i} Workout`;
-      let muscles = ['Chest', 'Triceps'];
+  const [apiExercises, setApiExercises] = useState([]);
+  const [loadingApiExercises, setLoadingApiExercises] = useState(false);
 
-      if (count === 6) {
-        if (i === 1) { title = 'Push A (Chest Focus)'; muscles = ['Chest', 'Shoulders', 'Triceps']; }
-        else if (i === 2) { title = 'Pull A (Back Focus)'; muscles = ['Back', 'Biceps']; }
-        else if (i === 3) { title = 'Legs A (Quads & Calves)'; muscles = ['Quads', 'Calves']; }
-        else if (i === 4) { title = 'Push B (Shoulder Focus)'; muscles = ['Shoulders', 'Chest', 'Triceps']; }
-        else if (i === 5) { title = 'Pull B (Lat Width & Biceps)'; muscles = ['Back', 'Biceps']; }
-        else if (i === 6) { title = 'Legs B (Hamstrings & Abs)'; muscles = ['Hamstrings', 'Abs']; }
-      } else if (count === 4) {
-        if (i === 1) { title = 'Upper Body A'; muscles = ['Chest', 'Back', 'Arms']; }
-        else if (i === 2) { title = 'Lower Body A'; muscles = ['Quads', 'Hamstrings']; }
-        else if (i === 3) { title = 'Upper Body B'; muscles = ['Shoulders', 'Back', 'Triceps']; }
-        else if (i === 4) { title = 'Lower Body B'; muscles = ['Hamstrings', 'Glutes', 'Abs']; }
-      } else if (count === 7) {
-        if (i === 7) { title = 'Rest & Recovery Day'; isRest = true; muscles = ['Rest']; }
+  useEffect(() => {
+    if (!isExerciseModalOpen || apiExercises.length > 0) return;
+
+    let cancelled = false;
+    const loadLibrary = async () => {
+      setLoadingApiExercises(true);
+      try {
+        const res = await exerciseAPI.get('/exercises?limit=500');
+        if (!cancelled && Array.isArray(res.data)) {
+          setApiExercises(res.data);
+        }
+      } catch (err) {
+        console.log('Exercise API fetch warning:', err?.message || err);
+      } finally {
+        if (!cancelled) setLoadingApiExercises(false);
       }
+    };
 
-      list.push({
-        dayNumber: i,
-        title,
-        isRestDay: isRest,
-        targetMuscles: muscles,
-        exercises: [],
+    loadLibrary();
+    return () => {
+      cancelled = true;
+    };
+  }, [isExerciseModalOpen, apiExercises.length]);
+
+  const liveSuggestions = useMemo(() => {
+    const query = exName.trim().toLowerCase();
+
+    if (apiExercises.length > 0) {
+      const keywords = MUSCLE_API_KEYWORDS[exBodyPart] || [exBodyPart.toLowerCase()];
+      const matches = apiExercises.filter((item) => {
+        if (!item?.name) return false;
+        const nameLower = item.name.toLowerCase();
+        const bodyLower = (item.bodyPart || '').toLowerCase();
+        const targetLower = (item.target || '').toLowerCase();
+
+        if (query.length > 0) {
+          return (
+            nameLower.includes(query) ||
+            targetLower.includes(query) ||
+            bodyLower.includes(query)
+          );
+        }
+
+        return keywords.some((kw) => targetLower.includes(kw) || bodyLower.includes(kw));
       });
+
+      return matches.slice(0, 12).map((item) => ({
+        id: item.id || item._id || item.name,
+        name: item.name,
+        meta: item.target || item.bodyPart || exBodyPart,
+      }));
     }
-    return list;
-  }
+
+    const fallback = EXERCISE_SUGGESTIONS[exBodyPart] || [];
+    return fallback
+      .filter((s) => !query || s.toLowerCase().includes(query))
+      .map((s) => ({ id: s, name: s, meta: exBodyPart }));
+  }, [apiExercises, exName, exBodyPart]);
+
+  const [modalTranslateY] = useState(() => new Animated.Value(0));
+
+  const openExerciseModal = () => {
+    modalTranslateY.setValue(0);
+    setIsExerciseModalOpen(true);
+  };
+
+  const closeExerciseModal = () => {
+    setIsExerciseModalOpen(false);
+  };
+
+  const [sheetPanResponder] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gestureState) => gestureState.dy > 4,
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 0) {
+          modalTranslateY.setValue(gestureState.dy);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dy > 80 || gestureState.vy > 0.6) {
+          Animated.timing(modalTranslateY, {
+            toValue: 600,
+            duration: 160,
+            useNativeDriver: true,
+          }).start(() => {
+            setIsExerciseModalOpen(false);
+          });
+        } else {
+          Animated.spring(modalTranslateY, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  );
 
   const handleSplitCountChange = (count) => {
     if (days.length === count) return;
     if (days.length > count) {
       Alert.alert(
-        'Change Days Split',
-        `Adjusting to ${count} days will trim the last ${days.length - count} day(s). Proceed?`,
+        'Change Split Length',
+        `Trim to ${count} days? The last ${days.length - count} day(s) will be removed.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
-            text: 'Proceed',
+            text: 'Trim',
             onPress: () => {
               setDays(days.slice(0, count));
               if (activeDayTab > count) setActiveDayTab(count);
@@ -138,15 +279,20 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
 
   const currentDayObj = days.find((d) => d.dayNumber === activeDayTab) || days[0];
 
+  const hasPlanTitle = name.trim().length > 0;
+  const hasAtLeastOneExercise = days.some(
+    (d) => !d.isRestDay && Array.isArray(d.exercises) && d.exercises.length > 0
+  );
+  const allDaysHaveTitles = days.every((d) => d.title && d.title.trim().length > 0);
+  const canSave = hasPlanTitle && hasAtLeastOneExercise && allDaysHaveTitles;
+
   const updateCurrentDay = (updatedFields) => {
-    setDays(
-      days.map((d) => (d.dayNumber === activeDayTab ? { ...d, ...updatedFields } : d))
-    );
+    setDays(days.map((d) => (d.dayNumber === activeDayTab ? { ...d, ...updatedFields } : d)));
   };
 
   const handleAddExercise = () => {
     if (!exName.trim()) {
-      Alert.alert('Required Field', 'Please enter exercise name.');
+      Alert.alert('Required', 'Please enter an exercise name.');
       return;
     }
 
@@ -160,10 +306,7 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
       notes: exNotes,
     };
 
-    const updatedExercises = [...(currentDayObj.exercises || []), newEx];
-    updateCurrentDay({ exercises: updatedExercises });
-
-    // Reset inputs
+    updateCurrentDay({ exercises: [...(currentDayObj.exercises || []), newEx] });
     setExName('');
     setExNotes('');
     setIsExerciseModalOpen(false);
@@ -176,7 +319,8 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
 
   const handleSavePlan = async () => {
     if (!name.trim()) {
-      Alert.alert('Missing Name', 'Please give your workout plan a title.');
+      setSection('setup');
+      Alert.alert('Missing Title', 'Please give your workout plan a title.');
       return;
     }
 
@@ -188,18 +332,12 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
       days,
     };
 
-    let result;
-    if (editPlan) {
-      result = await updatePlanStore(editPlan.id || editPlan._id, planPayload);
-    } else {
-      result = await createPlanStore(planPayload);
-    }
+    const result = editPlan
+      ? await updatePlanStore(editPlan.id || editPlan._id, planPayload)
+      : await createPlanStore(planPayload);
 
     if (result.success) {
-      Alert.alert(
-        'Success! 🎉',
-        `Workout plan "${name}" ${editPlan ? 'updated' : 'created'} successfully!`
-      );
+      Alert.alert('Saved', `"${name}" ${editPlan ? 'updated' : 'created'} successfully.`);
       navigation.goBack();
     } else {
       Alert.alert('Error', result.message || 'Failed to save workout plan.');
@@ -207,344 +345,494 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
   };
 
   return (
-    <View className="flex-1 bg-[#121417] pt-14">
-      {/* HEADER */}
-      <View className="flex-row items-center justify-between px-5 pb-4 border-b border-[#2D333B]">
+    <KeyboardAvoidingView
+      className="flex-1 pt-14"
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ backgroundColor: colors.bg }}>
+      {/* MINIMALIST HEADER */}
+      <View className="flex-row items-center justify-between px-6 pb-4">
         <TouchableOpacity
+          activeOpacity={0.75}
           onPress={() => navigation.goBack()}
-          className="flex-row items-center rounded-xl border border-[#2D333B] bg-[#1F2328] px-3 py-2 shadow-xs">
-          <Ionicons name="arrow-back" size={18} color="#2D9CDB" />
-          <Text className="ml-1 text-xs font-bold text-[#2D9CDB]">Back</Text>
+          className="h-9 w-9 items-center justify-center rounded-full border"
+          style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+          <Ionicons name="chevron-back" size={18} color={colors.text} />
         </TouchableOpacity>
 
-        <View className="items-center flex-1 mx-2">
-          <Text className="text-[10px] font-extrabold text-[#2D9CDB] uppercase tracking-wider">ROUTINE PLAN BUILDER</Text>
-          <Text className="text-base font-black text-[#E8EAED]" numberOfLines={1}>
-            {editPlan ? 'Edit Workout Plan' : 'Create Workout Plan'}
-          </Text>
-        </View>
+        <Text className="text-md font-bold tracking-tight" style={{ color: colors.text }}>
+          {editPlan ? 'Edit Plan' : 'New Workout Plan'}
+        </Text>
 
         <TouchableOpacity
+          activeOpacity={0.85}
+          disabled={!canSave}
           onPress={handleSavePlan}
-          className="flex-row items-center rounded-full bg-[#2D9CDB] px-4 py-2 shadow-lg shadow-[#2D9CDB]/30 border border-[#2D9CDB]/40 active:opacity-90">
-          <Ionicons name="checkmark-circle" size={16} color="#121417" style={{ marginRight: 4 }} />
-          <Text className="text-xs font-black text-[#121417] uppercase tracking-wider">Save</Text>
+          className="rounded-full px-4 py-2"
+          style={
+            canSave
+              ? { backgroundColor: colors.primary }
+              : { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSubtle }
+          }>
+          <Text
+            className="text-sm font-bold"
+            style={{ color: canSave ? '#121417' : colors.textSubtle }}>
+            Save
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView className="flex-1 px-5 pt-4" showsVerticalScrollIndicator={false}>
-        {/* PRESET SPLIT SELECTION BUTTONS */}
-        {!editPlan && (
-          <View className="mb-5 rounded-3xl border border-[#2D333B] bg-[#1F2328] p-4 shadow-sm">
-            <Text className="text-[10px] font-extrabold uppercase tracking-widest text-[#F2C94C]">
-              ⚡ QUICK PRESET SPLIT TEMPLATES
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3 flex-row">
-              {PRESET_SPLITS.map((p) => (
-                <TouchableOpacity
-                  key={p.id}
-                  onPress={() => loadPresetTemplate(p.id)}
-                  className="mr-2.5 rounded-full border border-[#2D333B] bg-[#16191E] px-4 py-2 active:bg-[#2D9CDB]/20">
-                  <Text className="text-xs font-black text-[#2D9CDB]">{p.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
+      {/* CLEAN 2-TAB SEGMENTED SWITCHER */}
+      <View className="px-6 pb-3">
+        <View
+          className="flex-row rounded-2xl border p-1"
+          style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+          {[
+            { key: 'setup', label: '1. Plan Setup' },
+            { key: 'days', label: `2. Days (${days.length})` },
+          ].map((tab) => {
+            const active = section === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                activeOpacity={0.8}
+                onPress={() => setSection(tab.key)}
+                className="flex-1 items-center rounded-xl py-2.5"
+                style={
+                  active
+                    ? {
+                        backgroundColor: colors.primarySoft,
+                        borderWidth: 1,
+                        borderColor: colors.primaryBorder,
+                      }
+                    : undefined
+                }>
+                <Text
+                  className="text-xs font-bold"
+                  style={{ color: active ? colors.text : colors.textMuted }}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
 
-        {/* PLAN NAME & DESCRIPTION */}
-        <View className="space-y-4">
-          <View>
-            <Text className="mb-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-              Plan Title *
+      <ScrollView
+        className="flex-1 px-6 pt-3"
+        contentContainerStyle={{ paddingBottom: 110 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        {section === 'setup' ? (
+          <>
+            {/* QUICK TEMPLATES */}
+            {!editPlan && (
+              <View className="mb-6">
+                <Text
+                  className="mb-2.5 text-xs font-semibold uppercase tracking-widest"
+                  style={{ color: colors.textMuted }}>
+                  Quick Templates
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {PRESET_SPLITS.map((p) => (
+                    <TouchableOpacity
+                      key={p.id}
+                      activeOpacity={0.75}
+                      onPress={() => loadPresetTemplate(p.id)}
+                      className="mr-2.5 flex-row items-center rounded-full border px-3.5 py-2"
+                      style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+                      <Ionicons name="flash" size={12} color={colors.gold} />
+                      <Text className="ml-1.5 text-xs font-bold" style={{ color: colors.text }}>
+                        {p.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* PLAN TITLE */}
+            <Text
+              className="mb-2 text-xs font-semibold uppercase tracking-widest"
+              style={{ color: colors.textMuted }}>
+              Plan Title
             </Text>
             <TextInput
               value={name}
               onChangeText={setName}
               placeholder="e.g. 6-Day Hypertrophy PPL"
-              placeholderTextColor="#9AA0A6"
-              className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-base font-black text-[#E8EAED] shadow-xs"
+              placeholderTextColor={colors.textSubtle}
+              className="rounded-2xl border px-4 py-3.5 text-md font-semibold"
+              style={{
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+                color: colors.text,
+              }}
             />
-          </View>
 
-          <View className="mt-4">
-            <Text className="mb-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-              Description / Routine Notes
+            {/* NOTES */}
+            <Text
+              className="mb-2 mt-5 text-xs font-semibold uppercase tracking-widest"
+              style={{ color: colors.textMuted }}>
+              Notes (Optional)
             </Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="e.g. Target progressive overload on heavy compound lifts."
-              placeholderTextColor="#9AA0A6"
+              placeholder="Focus on progressive overload..."
+              placeholderTextColor={colors.textSubtle}
               multiline
               numberOfLines={2}
-              className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 text-sm font-semibold text-[#E8EAED] shadow-xs"
+              className="rounded-2xl border px-4 py-3.5 text-md font-medium"
+              style={{
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+                color: colors.text,
+              }}
             />
-          </View>
-        </View>
 
-        {/* GOAL & ACTIVE STATUS TOGGLE */}
-        <View className="mt-5 flex-row justify-between gap-3">
-          <View className="w-[48%]">
-            <Text className="mb-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
+            {/* PRIMARY GOAL */}
+            <Text
+              className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest"
+              style={{ color: colors.textMuted }}>
               Primary Goal
             </Text>
-            <View className="rounded-2xl border border-[#2D333B] bg-[#1F2328] p-1.5 shadow-xs">
-              {['Build Muscle', 'Gain Strength', 'Fat Loss'].map((g) => (
-                <TouchableOpacity
-                  key={g}
-                  onPress={() => setGoal(g)}
-                  className={`rounded-xl py-2 px-3 mb-1 ${
-                    goal === g ? 'bg-[#2D9CDB] shadow-xs' : 'bg-transparent'
-                  }`}>
-                  <Text
-                    className={`text-xs font-black text-center ${
-                      goal === g ? 'text-[#121417]' : 'text-[#9AA0A6]'
-                    }`}>
-                    {g}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View
+              className="flex-row rounded-2xl border p-1"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+              {GOALS.map((g) => {
+                const selected = goal === g;
+                return (
+                  <TouchableOpacity
+                    key={g}
+                    activeOpacity={0.8}
+                    onPress={() => setGoal(g)}
+                    className="flex-1 items-center rounded-xl py-2.5"
+                    style={
+                      selected
+                        ? {
+                            backgroundColor: colors.primarySoft,
+                            borderWidth: 1,
+                            borderColor: colors.primaryBorder,
+                          }
+                        : undefined
+                    }>
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: selected ? colors.text : colors.textMuted }}>
+                      {g}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
-          </View>
 
-          <View className="w-[48%] rounded-2xl border border-[#2D333B] bg-[#1F2328] p-4 justify-between shadow-xs">
-            <View>
-              <Text className="text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-                Plan Status
-              </Text>
-              <Text className="text-xs font-semibold text-[#9AA0A6] mt-1">
-                Toggle as your main workout routine
-              </Text>
+            {/* SPLIT LENGTH */}
+            <Text
+              className="mb-2.5 mt-6 text-xs font-semibold uppercase tracking-widest"
+              style={{ color: colors.textMuted }}>
+              Split Length
+            </Text>
+            <View
+              className="flex-row rounded-2xl border p-1"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+              {SPLIT_OPTIONS.map((opt) => {
+                const selected = days.length === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    activeOpacity={0.8}
+                    onPress={() => handleSplitCountChange(opt.value)}
+                    className="flex-1 items-center rounded-xl py-2.5"
+                    style={
+                      selected
+                        ? {
+                            backgroundColor: colors.primarySoft,
+                            borderWidth: 1,
+                            borderColor: colors.primaryBorder,
+                          }
+                        : undefined
+                    }>
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: selected ? colors.text : colors.textMuted }}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
-            <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-[#2D333B]">
-              <Text className="text-xs font-black text-[#E8EAED]">
-                {isActive ? 'Active Plan' : 'Inactive'}
-              </Text>
+            {/* ACTIVE TOGGLE ROW */}
+            <View
+              className="mt-6 flex-row items-center justify-between rounded-2xl border px-4 py-3.5"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+              <View>
+                <Text className="text-sm font-bold" style={{ color: colors.text }}>
+                  Set as Active Routine
+                </Text>
+                <Text className="mt-0.5 text-xs" style={{ color: colors.textMuted }}>
+                  Show this plan on your Home dashboard
+                </Text>
+              </View>
               <Switch
                 value={isActive}
                 onValueChange={setIsActive}
-                trackColor={{ false: '#2D333B', true: '#2D9CDB' }}
+                trackColor={{ false: colors.borderStrong, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             </View>
-          </View>
-        </View>
 
-        {/* SPLIT DURATION SELECTOR (4, 6, 7 Days) */}
-        <View className="mt-6">
-          <Text className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-            Split Days Length
-          </Text>
-          <View className="flex-row gap-2">
-            {SPLIT_PRESETS_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.value}
-                onPress={() => handleSplitCountChange(opt.value)}
-                className={`flex-1 rounded-full border py-3 items-center ${
-                  days.length === opt.value
-                    ? 'border-[#2D9CDB] bg-[#2D9CDB] shadow-sm'
-                    : 'border-[#2D333B] bg-[#1F2328] shadow-xs'
-                }`}>
-                <Text
-                  className={`text-xs font-black ${
-                    days.length === opt.value ? 'text-[#121417]' : 'text-[#9AA0A6]'
-                  }`}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* DAY-BY-DAY TAB BAR */}
-        <View className="mt-7">
-          <Text className="mb-3 text-base font-black text-[#E8EAED]">Day-by-Day Routine Builder</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
-            {days.map((d) => (
-              <TouchableOpacity
-                key={d.dayNumber}
-                onPress={() => setActiveDayTab(d.dayNumber)}
-                className={`mr-2.5 rounded-full border px-4 py-3 flex-row items-center ${
-                  activeDayTab === d.dayNumber
-                    ? 'border-[#2D9CDB] bg-[#2D9CDB] shadow-sm'
-                    : 'border-[#2D333B] bg-[#1F2328] shadow-xs'
-                }`}>
-                <Text
-                  className={`text-xs font-black ${
-                    activeDayTab === d.dayNumber ? 'text-[#121417]' : 'text-[#9AA0A6]'
-                  }`}>
-                  Day {d.dayNumber} {d.isRestDay ? '😴' : '💪'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* ACTIVE DAY EDITING SECTION */}
-        {currentDayObj && (
-          <View className="mt-5 rounded-3xl border border-[#2D333B] bg-[#1F2328] p-5 shadow-sm mb-10">
-            <View className="flex-row items-center justify-between pb-3 border-b border-[#2D333B] mb-4">
-              <Text className="text-xs font-extrabold uppercase tracking-widest text-[#2D9CDB]">
-                Editing Day {currentDayObj.dayNumber}
-              </Text>
-
-              <View className="flex-row items-center">
-                <Text className="mr-2 text-xs font-extrabold text-[#9AA0A6]">Rest Day</Text>
-                <Switch
-                  value={currentDayObj.isRestDay}
-                  onValueChange={(val) => updateCurrentDay({ isRestDay: val })}
-                  trackColor={{ false: '#2D333B', true: '#2D9CDB' }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-            </View>
-
-            {/* DAY TITLE */}
-            <Text className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">Routine Title</Text>
-            <TextInput
-              value={currentDayObj.title}
-              onChangeText={(txt) => updateCurrentDay({ title: txt })}
-              placeholder="e.g. Push A (Chest & Triceps)"
-              placeholderTextColor="#9AA0A6"
-              className="rounded-2xl border border-[#2D333B] bg-[#16191E] p-3.5 text-sm font-black text-[#E8EAED] mb-4"
-            />
-
-            {currentDayObj.isRestDay ? (
-              <View className="py-8 items-center justify-center">
-                <MaterialCommunityIcons name="bed-clock" size={48} color="#9AA0A6" />
-                <Text className="mt-3 text-base font-black text-[#E8EAED]">
-                  Active Recovery & Rest Day
-                </Text>
-                <Text className="mt-1 text-xs font-semibold text-[#9AA0A6] text-center px-6">
-                  No exercise logging required for rest days. Prioritize hydration & sleep!
-                </Text>
-              </View>
-            ) : (
-              <View>
-                {/* EXERCISES LIST FOR THIS DAY */}
-                <View className="flex-row items-center justify-between mb-3">
-                  <Text className="text-sm font-black text-[#E8EAED]">
-                    Exercises ({currentDayObj.exercises?.length || 0})
-                  </Text>
+            {/* NEXT STEP CTA */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => setSection('days')}
+              className="mt-7 flex-row items-center justify-center rounded-2xl py-4"
+              style={{ backgroundColor: colors.primary }}>
+              <Text className="text-md font-bold text-[#121417]">Configure Days & Exercises</Text>
+              <Ionicons name="arrow-forward" size={16} color="#121417" style={{ marginLeft: 8 }} />
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            {/* DAY SELECTOR PILLS */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-5">
+              {days.map((d) => {
+                const active = activeDayTab === d.dayNumber;
+                const exCount = d.exercises?.length || 0;
+                return (
                   <TouchableOpacity
-                    onPress={() => setIsExerciseModalOpen(true)}
-                    className="flex-row items-center rounded-full bg-[#2D9CDB] px-3.5 py-2 shadow-xs">
-                    <Ionicons name="add" size={16} color="#121417" />
-                    <Text className="ml-1 text-xs font-black text-[#121417] uppercase tracking-wider">Add Exercise</Text>
+                    key={d.dayNumber}
+                    activeOpacity={0.8}
+                    onPress={() => setActiveDayTab(d.dayNumber)}
+                    className="mr-2 rounded-xl border px-3.5 py-2.5 flex-row items-center"
+                    style={
+                      active
+                        ? { borderColor: colors.primaryBorder, backgroundColor: colors.primarySoft }
+                        : { borderColor: colors.border, backgroundColor: colors.surface }
+                    }>
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: active ? colors.text : colors.textMuted }}>
+                      Day {d.dayNumber}
+                    </Text>
+                    <Text className="ml-1.5 text-[10px] font-bold" style={{ color: colors.primary }}>
+                      {d.isRestDay ? '• Rest' : exCount > 0 ? `• ${exCount}` : ''}
+                    </Text>
                   </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {/* ACTIVE DAY CARD */}
+            {currentDayObj && (
+              <View
+                className="rounded-2xl border p-4"
+                style={{ borderColor: colors.border, backgroundColor: colors.surface }}>
+                <View
+                  className="flex-row items-center justify-between pb-3.5 border-b"
+                  style={{ borderBottomColor: colors.border }}>
+                  <Text
+                    className="text-xs font-bold uppercase tracking-widest"
+                    style={{ color: colors.primary }}>
+                    Day {currentDayObj.dayNumber}
+                  </Text>
+
+                  <View className="flex-row items-center">
+                    <Text className="mr-2 text-xs font-semibold" style={{ color: colors.textMuted }}>
+                      Rest Day
+                    </Text>
+                    <Switch
+                      value={currentDayObj.isRestDay}
+                      onValueChange={(val) => updateCurrentDay({ isRestDay: val })}
+                      trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                      thumbColor="#FFFFFF"
+                    />
+                  </View>
                 </View>
 
-                {!Array.isArray(currentDayObj?.exercises) || currentDayObj.exercises.length === 0 ? (
-                  <View className="rounded-2xl border border-dashed border-[#2D333B] p-6 items-center bg-[#16191E]">
-                    <Ionicons name="barbell-outline" size={32} color="#9AA0A6" />
-                    <Text className="mt-2 text-xs font-extrabold text-[#9AA0A6]">
-                      No exercises added yet for Day {currentDayObj.dayNumber}
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => setIsExerciseModalOpen(true)}
-                      className="mt-3 rounded-full bg-[#2D9CDB] px-4 py-2.5 shadow-sm active:opacity-90">
-                      <Text className="text-xs font-black text-[#121417] uppercase tracking-wider">+ Add First Exercise</Text>
-                    </TouchableOpacity>
-                  </View>
+                <Text
+                  className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-widest"
+                  style={{ color: colors.textMuted }}>
+                  Day Title
+                </Text>
+                <TextInput
+                  value={currentDayObj.title}
+                  onChangeText={(txt) => updateCurrentDay({ title: txt })}
+                  placeholder="e.g. Push A (Chest Focus)"
+                  placeholderTextColor={colors.textSubtle}
+                  className="rounded-xl border px-3.5 py-3 text-md font-semibold"
+                  style={{
+                    borderColor: colors.border,
+                    backgroundColor: colors.bg,
+                    color: colors.text,
+                  }}
+                />
+
+                {currentDayObj.isRestDay ? (
+                  <RestDayCard dayNumber={currentDayObj.dayNumber} />
                 ) : (
-                  currentDayObj.exercises.map((ex, idx) => (
-                    <View
-                      key={ex.exerciseId || idx}
-                      className="mb-3 flex-row items-center justify-between rounded-2xl border border-[#2D333B] bg-[#16191E] p-3.5 shadow-xs">
-                      <View className="flex-1 mr-3">
-                        <View className="flex-row items-center space-x-2">
-                          <View className="h-6 w-6 rounded-lg bg-[#2D9CDB]/15 items-center justify-center mr-1">
-                            <Text className="text-xs font-black text-[#2D9CDB]">#{idx + 1}</Text>
-                          </View>
-                          <Text className="text-sm font-black text-[#E8EAED]">{ex.name}</Text>
-                        </View>
-                        <Text className="mt-1 text-xs font-bold text-[#9AA0A6]">
-                          {ex.sets} sets • {ex.reps} reps • {ex.restTime || 60}s rest ({ex.bodyPart})
-                        </Text>
-                        {ex.notes ? (
-                          <Text className="mt-1 text-xs italic font-semibold text-[#9AA0A6]">
-                            💡 {ex.notes}
-                          </Text>
-                        ) : null}
-                      </View>
+                  <View className="mt-5">
+                    <View className="mb-3 flex-row items-center justify-between">
+                      <Text
+                        className="text-xs font-semibold uppercase tracking-widest"
+                        style={{ color: colors.textMuted }}>
+                        Exercises ({currentDayObj.exercises?.length || 0})
+                      </Text>
                       <TouchableOpacity
-                        onPress={() => handleDeleteExercise(ex.exerciseId)}
-                        className="rounded-xl bg-red-500/10 p-2.5 border border-red-500/20 active:bg-red-500/20">
-                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                        activeOpacity={0.8}
+                        onPress={openExerciseModal}
+                        className="flex-row items-center rounded-full border px-3 py-1.5"
+                        style={{
+                          backgroundColor: colors.primarySoft,
+                          borderColor: colors.primaryBorder,
+                        }}>
+                        <Ionicons name="add" size={14} color={colors.primary} />
+                        <Text className="ml-1 text-xs font-bold" style={{ color: colors.primary }}>
+                          Add
+                        </Text>
                       </TouchableOpacity>
                     </View>
-                  ))
+
+                    {!Array.isArray(currentDayObj?.exercises) ||
+                    currentDayObj.exercises.length === 0 ? (
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={openExerciseModal}
+                        className="items-center rounded-xl border border-dashed py-6"
+                        style={{ borderColor: colors.borderStrong, backgroundColor: colors.bg }}>
+                        <Ionicons name="barbell-outline" size={26} color={colors.textMuted} />
+                        <Text className="mt-2 text-xs font-semibold" style={{ color: colors.textMuted }}>
+                          Tap to add your first exercise
+                        </Text>
+                      </TouchableOpacity>
+                    ) : (
+                      currentDayObj.exercises.map((ex, idx) => (
+                        <View
+                          key={ex.exerciseId || idx}
+                          className="mb-2.5 flex-row items-center justify-between rounded-xl border px-3.5 py-3"
+                          style={{ borderColor: colors.border, backgroundColor: colors.bg }}>
+                          <View className="flex-1 pr-3">
+                            <Text className="text-sm font-bold" style={{ color: colors.text }}>
+                              {idx + 1}. {ex.name}
+                            </Text>
+                            <Text className="mt-0.5 text-xs" style={{ color: colors.textMuted }}>
+                              {ex.sets} sets • {ex.reps} reps • {ex.restTime || 60}s • {ex.bodyPart}
+                            </Text>
+                            {ex.notes ? (
+                              <Text className="mt-1 text-[11px]" style={{ color: colors.textSubtle }}>
+                                {ex.notes}
+                              </Text>
+                            ) : null}
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => handleDeleteExercise(ex.exerciseId)}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            className="p-1.5">
+                            <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                          </TouchableOpacity>
+                        </View>
+                      ))
+                    )}
+                  </View>
                 )}
               </View>
             )}
-          </View>
-        )}
 
-        <View className="h-24" />
+            {!canSave && (
+              <Text className="mt-5 text-center text-xs font-medium" style={{ color: colors.textMuted }}>
+                {!hasPlanTitle
+                  ? 'Enter a plan title in Plan Setup to enable saving.'
+                  : !allDaysHaveTitles
+                    ? 'Every day needs a title before saving.'
+                    : 'Add at least 1 exercise to any workout day to save.'}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={!canSave}
+              onPress={handleSavePlan}
+              className="mt-3 items-center rounded-2xl py-4"
+              style={
+                canSave
+                  ? { backgroundColor: colors.primary }
+                  : { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSubtle }
+              }>
+              <Text
+                className="text-md font-bold"
+                style={{ color: canSave ? '#121417' : colors.textSubtle }}>
+                {editPlan ? 'Save Changes' : 'Save Workout Plan'}
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
       </ScrollView>
 
-      {/* ADD EXERCISE MODAL POPUP */}
-      <Modal visible={isExerciseModalOpen} transparent animationType="slide">
-        <View className="flex-1 bg-black/75 justify-end">
-          <View className="bg-[#1F2328] rounded-t-[40px] p-6 border-t border-[#2D333B] shadow-2xl max-h-[90%]">
-            {/* TOP DRAG HANDLE */}
-            <View className="h-1.5 w-14 rounded-full bg-[#2D333B] self-center mb-4" />
+      {/* ADD EXERCISE MODAL */}
+      <Modal
+        visible={isExerciseModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={closeExerciseModal}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1 justify-end bg-black/75">
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeExerciseModal} />
 
-            <View className="flex-row items-center justify-between pb-4 border-b border-[#2D333B]">
-              <View>
-                <Text className="text-[10px] font-extrabold text-[#2D9CDB] uppercase tracking-widest mb-0.5">
-                  EXERCISE CONFIGURATION
+          <Animated.View
+            className="max-h-[90%] rounded-t-3xl border-t p-6"
+            style={{
+              borderTopColor: colors.border,
+              backgroundColor: colors.surface,
+              transform: [{ translateY: modalTranslateY }],
+            }}>
+            <View {...sheetPanResponder.panHandlers}>
+              <View
+                className="mb-4 h-1 w-12 self-center rounded-full"
+                style={{ backgroundColor: colors.borderStrong }}
+              />
+
+              <View
+                className="flex-row items-center justify-between pb-4 border-b"
+                style={{ borderBottomColor: colors.border }}>
+                <Text className="text-xl font-bold" style={{ color: colors.text }}>
+                  Add to Day {activeDayTab}
                 </Text>
-                <Text className="text-xl font-black text-[#E8EAED]">
-                  Add Exercise to Day {activeDayTab}
-                </Text>
+                <TouchableOpacity onPress={closeExerciseModal}>
+                  <Ionicons name="close" size={22} color={colors.textMuted} />
+                </TouchableOpacity>
               </View>
-
-              <TouchableOpacity
-                onPress={() => setIsExerciseModalOpen(false)}
-                className="rounded-full bg-[#16191E] p-2.5 active:bg-[#2D333B]">
-                <Ionicons name="close" size={22} color="#E8EAED" />
-              </TouchableOpacity>
             </View>
 
-            <ScrollView className="mt-4" showsVerticalScrollIndicator={false}>
-              {/* EXERCISE NAME */}
-              <Text className="mb-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-                Exercise Name *
+            <ScrollView
+              className="mt-4"
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              <Text
+                className="mb-2 text-xs font-semibold uppercase tracking-widest"
+                style={{ color: colors.textMuted }}>
+                Muscle Group
               </Text>
-              <View className="flex-row items-center rounded-2xl border border-[#2D333B] bg-[#16191E] px-4 py-1 mb-4 shadow-inner">
-                <Ionicons name="barbell-outline" size={20} color="#2D9CDB" style={{ marginRight: 8 }} />
-                <TextInput
-                  value={exName}
-                  onChangeText={setExName}
-                  placeholder="e.g. Barbell Bench Press, Lat Pulldown"
-                  placeholderTextColor="#9AA0A6"
-                  className="flex-1 py-3 text-sm font-black text-[#E8EAED]"
-                />
-              </View>
-
-              {/* TARGET MUSCLE GROUP */}
-              <Text className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-                Target Muscle Group
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row mb-5">
+              <ScrollView
+                horizontal
+                keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false}
+                className="mb-4">
                 {MUSCLE_GROUPS.map((m) => {
                   const isSel = exBodyPart === m;
                   return (
                     <TouchableOpacity
                       key={m}
                       onPress={() => setExBodyPart(m)}
-                      className={`mr-2 px-4 py-2.5 rounded-full border ${
+                      className="mr-2 rounded-full border px-3.5 py-2"
+                      style={
                         isSel
-                          ? 'border-[#2D9CDB] bg-[#2D9CDB] shadow-md'
-                          : 'border-[#2D333B] bg-[#16191E]'
-                      }`}>
+                          ? { borderColor: colors.primary, backgroundColor: colors.primarySoft }
+                          : { borderColor: colors.border, backgroundColor: colors.bg }
+                      }>
                       <Text
-                        className={`text-xs font-black ${
-                          isSel ? 'text-[#121417]' : 'text-[#E8EAED]'
-                        }`}>
+                        className="text-xs font-bold"
+                        style={{ color: isSel ? colors.primary : colors.textMuted }}>
                         {m}
                       </Text>
                     </TouchableOpacity>
@@ -552,95 +840,209 @@ export default function CreateEditWorkoutPlanScreen({ route, navigation }) {
                 })}
               </ScrollView>
 
-              {/* SETS, REPS & REST STATS */}
-              <Text className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-                Sets, Reps & Rest Targets
+              <Text
+                className="mb-2 text-xs font-semibold uppercase tracking-widest"
+                style={{ color: colors.textMuted }}>
+                Exercise Name
               </Text>
-              <View className="flex-row justify-between gap-2 mb-4">
-                {/* SETS */}
-                <View className="flex-1 rounded-2xl border border-[#2D333B] bg-[#16191E] p-3 items-center">
-                  <Text className="text-[9px] font-extrabold uppercase text-[#2D9CDB] mb-1">Target Sets</Text>
-                  <View className="flex-row items-center space-x-2">
+              <TextInput
+                value={exName}
+                onChangeText={setExName}
+                placeholder="Search or type exercise name..."
+                placeholderTextColor={colors.textSubtle}
+                className="mb-4 rounded-xl border px-4 py-3 text-md font-semibold"
+                style={{
+                  borderColor: colors.border,
+                  backgroundColor: colors.bg,
+                  color: colors.text,
+                }}
+              />
+
+              {/* LIVE API EXERCISE SUGGESTIONS */}
+              <View className="mb-4">
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text
+                    className="text-[11px] font-semibold uppercase tracking-widest"
+                    style={{ color: colors.textMuted }}>
+                    {exName.trim()
+                      ? `Search Results (${liveSuggestions.length})`
+                      : `Suggested (${exBodyPart})`}
+                  </Text>
+                  {loadingApiExercises && (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  )}
+                </View>
+
+                {liveSuggestions.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    keyboardShouldPersistTaps="handled"
+                    showsHorizontalScrollIndicator={false}>
+                    {liveSuggestions.map((item) => {
+                      const picked = exName.trim().toLowerCase() === item.name.toLowerCase();
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          activeOpacity={0.8}
+                          onPress={() => setExName(item.name)}
+                          className="mr-2 rounded-xl border px-3 py-2"
+                          style={
+                            picked
+                              ? { borderColor: colors.primary, backgroundColor: colors.primarySoft }
+                              : { borderColor: colors.border, backgroundColor: colors.bg }
+                          }>
+                          <Text
+                            className="text-xs font-semibold capitalize"
+                            style={{ color: picked ? colors.primary : colors.text }}>
+                            {item.name}
+                          </Text>
+                          <Text
+                            className="mt-0.5 text-[10px] capitalize"
+                            style={{ color: colors.textMuted }}>
+                            {item.meta}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                ) : (
+                  !loadingApiExercises && (
+                    <Text className="text-xs" style={{ color: colors.textSubtle }}>
+                      No matches in library — your custom name will be added.
+                    </Text>
+                  )
+                )}
+              </View>
+
+              <View className="mb-4 flex-row justify-between">
+                <View
+                  className="w-[31%] items-center rounded-xl border p-3"
+                  style={{ borderColor: colors.border, backgroundColor: colors.bg }}>
+                  <Text
+                    className="mb-1.5 text-[10px] font-semibold uppercase"
+                    style={{ color: colors.textMuted }}>
+                    Sets
+                  </Text>
+                  <View className="flex-row items-center">
                     <TouchableOpacity
-                      onPress={() => setExSets(String(Math.max(1, (parseInt(exSets, 10) || 3) - 1)))}
-                      className="h-7 w-7 rounded-lg bg-[#1F2328] items-center justify-center border border-[#2D333B]">
-                      <Ionicons name="remove" size={14} color="#2D9CDB" />
+                      onPress={() =>
+                        setExSets(String(Math.max(1, (parseInt(exSets, 10) || 3) - 1)))
+                      }
+                      className="h-6 w-6 items-center justify-center rounded-md"
+                      style={{ backgroundColor: colors.surfaceSubtle }}>
+                      <Ionicons name="remove" size={13} color={colors.text} />
                     </TouchableOpacity>
-                    <Text className="text-base font-black text-[#E8EAED] px-1">{exSets || '3'}</Text>
+                    <Text className="mx-2.5 text-sm font-black" style={{ color: colors.text }}>
+                      {exSets || '3'}
+                    </Text>
                     <TouchableOpacity
                       onPress={() => setExSets(String((parseInt(exSets, 10) || 3) + 1))}
-                      className="h-7 w-7 rounded-lg bg-[#1F2328] items-center justify-center border border-[#2D333B]">
-                      <Ionicons name="add" size={14} color="#2D9CDB" />
+                      className="h-6 w-6 items-center justify-center rounded-md"
+                      style={{ backgroundColor: colors.surfaceSubtle }}>
+                      <Ionicons name="add" size={13} color={colors.text} />
                     </TouchableOpacity>
                   </View>
                 </View>
 
-                {/* REPS */}
-                <View className="flex-[1.2] rounded-2xl border border-[#2D333B] bg-[#16191E] p-3 items-center">
-                  <Text className="text-[9px] font-extrabold uppercase text-[#2D9CDB] mb-1">Target Reps</Text>
+                <View
+                  className="w-[34%] items-center rounded-xl border p-3"
+                  style={{ borderColor: colors.border, backgroundColor: colors.bg }}>
+                  <Text
+                    className="mb-1 text-[10px] font-semibold uppercase"
+                    style={{ color: colors.textMuted }}>
+                    Reps
+                  </Text>
                   <TextInput
                     value={exReps}
                     onChangeText={setExReps}
                     placeholder="10-12"
-                    placeholderTextColor="#9AA0A6"
-                    className="text-base font-black text-[#E8EAED] text-center w-full"
+                    placeholderTextColor={colors.textSubtle}
+                    className="w-full text-center text-md font-bold"
+                    style={{ color: colors.text }}
                   />
                 </View>
 
-                {/* REST */}
-                <View className="flex-1 rounded-2xl border border-[#2D333B] bg-[#16191E] p-3 items-center">
-                  <Text className="text-[9px] font-extrabold uppercase text-[#2D9CDB] mb-1">Rest (sec)</Text>
-                  <TextInput
-                    value={exRest}
-                    onChangeText={setExRest}
-                    keyboardType="numeric"
-                    placeholder="60"
-                    placeholderTextColor="#9AA0A6"
-                    className="text-base font-black text-[#E8EAED] text-center w-full"
-                  />
+                <View
+                  className="w-[33%] items-center rounded-xl border p-3"
+                  style={{ borderColor: colors.border, backgroundColor: colors.bg }}>
+                  <Text
+                    className="mb-1.5 text-[10px] font-semibold uppercase"
+                    style={{ color: colors.textMuted }}>
+                    Rest (s)
+                  </Text>
+                  <View className="flex-row items-center">
+                    <TouchableOpacity
+                      onPress={() =>
+                        setExRest(String(Math.max(15, (parseInt(exRest, 10) || 60) - 15)))
+                      }
+                      className="h-6 w-6 items-center justify-center rounded-md"
+                      style={{ backgroundColor: colors.surfaceSubtle }}>
+                      <Ionicons name="remove" size={13} color={colors.text} />
+                    </TouchableOpacity>
+                    <Text className="mx-2 text-sm font-black" style={{ color: colors.text }}>
+                      {exRest || '60'}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setExRest(String((parseInt(exRest, 10) || 60) + 15))}
+                      className="h-6 w-6 items-center justify-center rounded-md"
+                      style={{ backgroundColor: colors.surfaceSubtle }}>
+                      <Ionicons name="add" size={13} color={colors.text} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
 
-              {/* QUICK REPS PRESETS */}
-              <View className="flex-row items-center gap-1.5 mb-4">
-                <Text className="text-[10px] font-extrabold uppercase text-[#9AA0A6] mr-1">Reps Presets:</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
                 {REPS_PRESETS.map((rp) => (
                   <TouchableOpacity
                     key={rp}
                     onPress={() => setExReps(rp)}
-                    className={`px-2.5 py-1 rounded-lg border ${
-                      exReps === rp ? 'border-[#2D9CDB] bg-[#2D9CDB]' : 'border-[#2D333B] bg-[#16191E]'
-                    }`}>
-                    <Text className={`text-[10px] font-black ${exReps === rp ? 'text-[#121417]' : 'text-[#2D9CDB]'}`}>{rp}</Text>
+                    className="mr-2 rounded-lg border px-3 py-1.5"
+                    style={
+                      exReps === rp
+                        ? { borderColor: colors.primaryBorder, backgroundColor: colors.primarySoft }
+                        : { borderColor: colors.border, backgroundColor: colors.bg }
+                    }>
+                    <Text
+                      className="text-xs font-bold"
+                      style={{ color: exReps === rp ? colors.primary : colors.textMuted }}>
+                      {rp} reps
+                    </Text>
                   </TouchableOpacity>
                 ))}
-              </View>
+              </ScrollView>
 
-              {/* FORM NOTES / CUES */}
-              <Text className="mb-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#9AA0A6]">
-                Form Notes / Cue (Optional)
+              <Text
+                className="mb-2 text-xs font-semibold uppercase tracking-widest"
+                style={{ color: colors.textMuted }}>
+                Notes (Optional)
               </Text>
               <TextInput
                 value={exNotes}
                 onChangeText={setExNotes}
-                placeholder="e.g. Squeeze lats, control eccentric 3s"
-                placeholderTextColor="#9AA0A6"
-                className="rounded-2xl border border-[#2D333B] bg-[#16191E] p-3.5 text-xs font-semibold text-[#E8EAED] mb-6"
+                placeholder="e.g. Control eccentric 3s"
+                placeholderTextColor={colors.textSubtle}
+                className="mb-6 rounded-xl border px-4 py-3 text-xs font-medium"
+                style={{
+                  borderColor: colors.border,
+                  backgroundColor: colors.bg,
+                  color: colors.text,
+                }}
               />
 
-              {/* ADD EXERCISE ACTION BUTTON */}
               <TouchableOpacity
+                activeOpacity={0.85}
                 onPress={handleAddExercise}
-                className="rounded-full bg-[#2D9CDB] py-4 items-center mb-6 shadow-lg shadow-[#2D9CDB]/40 active:opacity-90 flex-row justify-center">
-                <Ionicons name="add-circle" size={20} color="#121417" style={{ marginRight: 6 }} />
-                <Text className="text-sm font-black text-[#121417] uppercase tracking-widest">
-                  ADD TO DAY {activeDayTab}
+                className="mb-6 items-center rounded-2xl py-4"
+                style={{ backgroundColor: colors.primary }}>
+                <Text className="text-md font-bold text-[#121417]">
+                  Add to Day {activeDayTab}
                 </Text>
               </TouchableOpacity>
             </ScrollView>
-          </View>
-        </View>
+          </Animated.View>
+        </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

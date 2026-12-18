@@ -2,8 +2,10 @@ import { View, Text, ScrollView } from 'react-native';
 import { useEffect } from 'react';
 
 import useWorkoutStore from '../../store/workoutStore';
+import { useAppTheme } from '../../store/themeStore';
 
 export default function WorkoutHistoryScreen() {
+  const { colors } = useAppTheme();
   const history = useWorkoutStore((state) => state.workoutHistory);
 
   console.log(history);
@@ -15,17 +17,22 @@ export default function WorkoutHistoryScreen() {
   }, []);
 
   return (
-    <ScrollView className="flex-1 bg-[#121417] px-5 pt-16">
-      <Text className="text-3xl font-black text-[#E8EAED]">Workout History</Text>
-      <Text className="text-xs text-[#9AA0A6] mt-1 mb-4">Past logged workout sessions</Text>
+    <ScrollView className="flex-1 px-5 pt-16" style={{ backgroundColor: colors.bg }}>
+      <Text className="text-3xl font-black" style={{ color: colors.text }}>Workout History</Text>
+      <Text className="text-xs mt-1 mb-4" style={{ color: colors.textMuted }}>
+        Past logged workout sessions
+      </Text>
 
       {history.map((workout) => (
-        <View key={workout._id || workout.id} className="mt-3.5 rounded-3xl bg-[#1F2328] border border-[#2D333B] p-5 shadow-sm">
-          <Text className="text-lg font-black text-[#E8EAED]">
+        <View
+          key={workout._id || workout.id}
+          className="mt-3.5 rounded-3xl border p-5 shadow-sm"
+          style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong }}>
+          <Text className="text-lg font-black" style={{ color: colors.text }}>
             {new Date(workout.date || workout.createdAt).toDateString()}
           </Text>
 
-          <Text className="mt-1 text-xs font-semibold text-[#2D9CDB]">
+          <Text className="mt-1 text-xs font-semibold" style={{ color: colors.primary }}>
             {workout.exercises?.length || 0} Exercises Logged
           </Text>
         </View>

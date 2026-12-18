@@ -2,6 +2,22 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import API from '../api/axios';
 import { scheduleDailyWorkoutReminder, cancelAllWorkoutReminders } from '../utils/notificationService';
+import useGamificationStore from './gamificationStore';
+
+const awardRoutineXp = (plan) => {
+  const { awardXp, unlockBadge } = useGamificationStore.getState();
+  awardXp(50, 'Daily Workout Done');
+
+  if (!plan || !Array.isArray(plan.days)) return;
+  const trainingDays = plan.days.filter((d) => !d.isRestDay);
+  const completedCount = (plan.completedLogs || []).filter((l) => !l.isSkipped).length;
+  if (trainingDays.length > 0 && completedCount > 0 && completedCount % trainingDays.length === 0) {
+    const unlocked = unlockBadge('routine_master');
+    if (!unlocked) {
+      awardXp(150, 'Full Routine Week Complete');
+    }
+  }
+};
 
 export const PRESET_SPLITS = [
   {
@@ -623,6 +639,8 @@ const useWorkoutPlanStore = create((set, get) => ({
             { headers: { Authorization: `Bearer ${token}` } }
           );
           await get().loadPlans();
+          const refreshedPlan = get().activePlan || activePlan;
+          awardRoutineXp(refreshedPlan);
           return { success: true };
         } catch (e) {
           console.log('API log day completion warning:', e.message);
@@ -642,6 +660,7 @@ const useWorkoutPlanStore = create((set, get) => ({
       };
       const updatedPlans = get().plans.map((p) => (p.id === planId || p._id === planId ? updatedPlan : p));
       set({ plans: updatedPlans, activePlan: updatedPlan });
+      awardRoutineXp(updatedPlan);
       return { success: true };
     } catch (err) {
       return { success: false, message: err.message };
